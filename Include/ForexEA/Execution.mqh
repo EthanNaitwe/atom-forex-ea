@@ -21,6 +21,7 @@
 #define PENDING_TIMEOUT_MS 30000   // connected time before an unseen order counts as not filled
 #define START_WAIT_MS      30000   // lets an order sent before a restart show up
 #define CLOSE_RETRY_MS     2000
+#define MAGIC_RANGE        10      // base magic + strategy number (0 to 9)
 
 enum ENUM_EXEC_RESULT
   {
@@ -114,9 +115,14 @@ private:
       return(target == 0.0 || (toTarget > 0.0 && toTarget >= gap));
      }
 
+   bool              OwnMagic(const long magic)
+     {
+      return(magic >= m_magic && magic < m_magic + MAGIC_RANGE);
+     }
+
    bool              IsOwn(const ulong ticket)
      {
-      return(ticket != 0 && PositionGetInteger(POSITION_MAGIC) == m_magic);
+      return(ticket != 0 && OwnMagic(PositionGetInteger(POSITION_MAGIC)));
      }
 
    bool              SelectRecentDeals()
@@ -171,7 +177,7 @@ private:
       count = OrdersTotal();
       for(int i = 0; i < count; i++)
         {
-         if(OrderGetTicket(i) != 0 && OrderGetInteger(ORDER_MAGIC) == m_magic &&
+         if(OrderGetTicket(i) != 0 && OwnMagic(OrderGetInteger(ORDER_MAGIC)) &&
             OrderGetString(ORDER_SYMBOL) == m_pendingSymbol)
            {
             m_pendingSince = GetTickCount64();   // still being processed
@@ -190,7 +196,7 @@ private:
             continue;
          // The opening deal carries our magic; a manual close may not
          if(HistoryDealGetInteger(deal, DEAL_ENTRY) == DEAL_ENTRY_IN)
-            opened = opened || HistoryDealGetInteger(deal, DEAL_MAGIC) == m_magic;
+            opened = opened || OwnMagic(HistoryDealGetInteger(deal, DEAL_MAGIC));
          else
             closed = true;
         }
@@ -214,7 +220,7 @@ private:
 
    bool              SendClose(const ulong ticket, const string reason)
      {
-      if(!PositionSelectByTicket(ticket) || PositionGetInteger(POSITION_MAGIC) != m_magic)
+      if(!PositionSelectByTicket(ticket) || !OwnMagic(PositionGetInteger(POSITION_MAGIC)))
          return(false);
       string symbol = PositionGetString(POSITION_SYMBOL);
       bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
@@ -227,7 +233,7 @@ private:
       ZeroMemory(result);
       request.action = TRADE_ACTION_DEAL;
       request.position = ticket;
-      request.magic = m_magic;
+      request.magic = PositionGetInteger(POSITION_MAGIC);
       request.symbol = symbol;
       request.volume = PositionGetDouble(POSITION_VOLUME);
       request.type = isBuy ? ORDER_TYPE_SELL : ORDER_TYPE_BUY;
@@ -289,7 +295,20 @@ public:
       return(own);
      }
 
-   void              Process(const bool flattenRequired)
+   // Ticket of this strategy's position on the symbol, or 0
+   ulong             FindPosition(const string symbol, const int strategy)
+     {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+        {
+         ulong ticket = PositionGetTicket(i);
+         if(ticket != 0 && PositionGetInteger(POSITION_MAGIC) == m_magic + strategy &&
+            PositionGetString(POSITION_SYMBOL) == symbol)
+            return(ticket);
+        }
+      return(0);
+     }
+
+   void              Process(const bool flattenRequired, const string reason = "risk limit")
      {
       ResolvePending();
       if(!Connected())
@@ -313,7 +332,7 @@ public:
          if(OwnPositions() == 0 && !m_pending)
             m_flattening = false;
          else
-            CloseOwn(true, "risk limit");
+            CloseOwn(true, reason);
          return;
         }
       CloseOwn(false, "no stop-loss");
@@ -322,7 +341,8 @@ public:
    // Opens a market position. The risk manager must have been updated in this event.
    // target may be 0 for none.
    ENUM_EXEC_RESULT  Open(CRiskManager &risk, const string symbol, const bool isBuy,
-                          const double stopPrice, const double targetPrice, const string tag)
+                          const double stopPrice, const double targetPrice, const string tag,
+                          const int strategy = 0)
      {
       if(m_pending || m_starting || m_flattening)
          return(EXEC_BUSY);
@@ -362,7 +382,7 @@ public:
          ZeroMemory(result);
          ZeroMemory(check);
          request.action = TRADE_ACTION_DEAL;
-         request.magic = m_magic;
+         request.magic = m_magic + strategy;
          request.symbol = symbol;
          request.volume = lots;
          request.type = isBuy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
@@ -404,7 +424,7 @@ public:
    bool              TightenStop(const ulong ticket, const double newStop)
      {
       if(!Connected() || !PositionSelectByTicket(ticket) ||
-         PositionGetInteger(POSITION_MAGIC) != m_magic)
+         !OwnMagic(PositionGetInteger(POSITION_MAGIC)))
          return(false);
       string symbol = PositionGetString(POSITION_SYMBOL);
       bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
@@ -424,7 +444,7 @@ public:
       ZeroMemory(result);
       request.action = TRADE_ACTION_SLTP;
       request.position = ticket;
-      request.magic = m_magic;
+      request.magic = PositionGetInteger(POSITION_MAGIC);
       request.symbol = symbol;
       request.sl = stop;
       request.tp = target;

@@ -1,6 +1,6 @@
 # Forex EA: Implementation Plan
 
-Status: **phase 1 in progress; risk and order code written, not yet compiled in MT5** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
+Status: **phase 1 and 2 code written, not yet compiled in MT5; no gate passed yet** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
 
 ## 1. Goal
 
@@ -93,9 +93,11 @@ atom-forex-ea/
   Experts/ForexEA.mq5            wiring and event handlers only
   Include/ForexEA/
     Config.mqh                   inputs and validation
-    Strategy.mqh                 common interface
-    strategies/                  Breakout, Pullback, Reversion
-    Filters.mqh                  spread, news, session, weekend
+    StrategyRules.mqh            entry and exit rules for A, B and C
+    StrategyRunner.mqh           bars to signals to orders
+    MarketData.mqh               closed bars and MT5 indicators
+    Filters.mqh                  spread, session, weekend, stale quotes
+    News.mqh, NewsExport.mqh     news filter and calendar export
     RiskManager.mqh              sizing, exposure, limits, halt
     Execution.mqh                orders, retries, reconciliation
     State.mqh                    saved state
@@ -103,6 +105,7 @@ atom-forex-ea/
     Alerts.mqh                   phone notifications
     Tests/                       unit test code
   Scripts/Tests/                 runs the unit tests inside MT5
+  Scripts/Tools/ExportNews.mq5   news history for backtests
   tools/host_tests/              runs tests on the PC with a fake account
   tools/                         Python: Monte Carlo, reports
   presets/                       .set files per environment
@@ -160,10 +163,28 @@ Decisions made while building:
 **Gate:** all tests pass. On demo, forced tests of each limit, a mid-trade restart and a dropped connection leave no unprotected, duplicate or orphaned position.
 
 ### Phase 2: Filters and strategies
-- [ ] Spread, session, weekend and stale-data filters
-- [ ] News filter, with exported history for testing
-- [ ] Strategies A, B and C
-- [ ] Log the reason for every entry and rejection
+- [x] Spread, session, weekend and stale-data filters
+- [x] News filter, with exported history for testing
+- [x] Strategies A, B and C
+- [x] Log the reason for every entry and rejection
+- [ ] Compile in MetaEditor and run `TestStrategy` inside MT5
+- [ ] Export news history and check the payrolls hours
+- [ ] Run in signals-only mode and compare 20 signals per strategy with the chart
+
+Written before the phase 1 gate passed. That gate still comes first.
+
+Decisions made while building:
+
+- Signals-only mode is the default.
+- Indicators are MT5's built-in ones, so signals can be checked against a chart. MT5's ATR is a simple average, not Wilder's.
+- A: any close beyond the previous 20 bars. The stop trails 2 ATR behind each H4 close.
+- B: RSI(14) crosses back above 40 in an uptrend, or below 60 in a downtrend. It exits when H4 closes across the 200 EMA.
+- C: the previous bar closes outside the 20-period, 2-deviation band, and the latest closes back inside with ADX(14) below 20. It exits at the middle band or after 24 bars.
+- A signal lasts 10 minutes from the bar's opening, so a brief wide spread does not lose it. After that it is dropped, because the price it was based on is gone.
+- Signals at midnight server time always expire, because rollover blocks entries until 00:30. This removes one in six H4 bars for A. Phase 3 should test how much that matters.
+- Missing or damaged news data blocks entries.
+- Each strategy uses its own magic number (base + 1, 2 or 3), so a restarted EA knows which rules manage a position.
+- The base magic and the next 9 numbers belong to this EA.
 
 **Gate:** 20 sampled signals per strategy match a manual chart check.
 
