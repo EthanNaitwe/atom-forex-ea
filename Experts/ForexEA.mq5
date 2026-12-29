@@ -4,7 +4,7 @@
 //| By default it only logs signals. Set InpSignalsOnly to false to  |
 //| let it trade, on demo until the plan's gates have passed.        |
 //+------------------------------------------------------------------+
-#property version "0.3"
+#property version "1.00"
 
 #include "../Include/ForexEA/Config.mqh"
 #include "../Include/ForexEA/StrategyRunner.mqh"

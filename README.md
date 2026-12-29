@@ -2,7 +2,7 @@
 
 MT5 Expert Advisor with strict loss limits. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the design and status.
 
-**It only logs signals by default.** It has three strategies, entry filters and strict risk limits, but no strategy has been backtested, so none is known to be profitable. It has not been compiled or run in a real MT5 terminal.
+**It only logs signals by default.** It has three strategies, entry filters and strict risk limits, but no strategy has been backtested, so none is known to be profitable. It compiles in MetaEditor but has not been run in a real MT5 terminal.
 
 Attach it to **one** chart. It handles EURUSD, GBPUSD and USDJPY itself. If your broker adds a suffix, such as `EURUSD.m`, change the symbol inputs.
 

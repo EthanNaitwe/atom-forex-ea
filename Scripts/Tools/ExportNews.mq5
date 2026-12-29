@@ -1,6 +1,6 @@
 // Run once on a chart before backtesting. Writes high-impact news history to
 // the shared MT5 folder, where the Strategy Tester can read it.
-#property version "0.1"
+#property version "1.00"
 #property script_show_inputs
 
 #include "../../Include/ForexEA/NewsExport.mqh"

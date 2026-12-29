@@ -1,6 +1,6 @@
 # Forex EA: Implementation Plan
 
-Status: **phase 1 and 2 code written, not yet compiled in MT5; no gate passed yet** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
+Status: **phase 1 and 2 code compiles in MT5 but has not been run there; no gate passed yet** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
 
 ## 1. Goal
 
@@ -128,7 +128,7 @@ A phase starts only when the previous gate has passed.
 
 ### Phase 0: Setup
 - [ ] Choose a broker and open a **demo** account
-- [ ] Install MT5 (not found on this PC on 2026-12-29)
+- [x] Install MT5 (2026-12-29)
 - [ ] Record contract specs, spreads, commission and swap for each symbol
 - [x] Initialise the git repo; keep credentials out of it
 - [ ] Download tick history and check for gaps
@@ -141,7 +141,8 @@ A phase starts only when the previous gate has passed.
 - [x] Daily, weekly and total limits, plus the emergency stop
 - [x] Order execution, retries and restart recovery (pass on the PC against a fake broker)
 - [x] Unit tests for sizing, rounding, limits, day rollover and deposits (pass on the PC)
-- [ ] Compile in MetaEditor and run the unit tests inside MT5
+- [x] Compile in MetaEditor (2026-12-29: 0 errors, 0 warnings)
+- [ ] Run `TestRiskMath` inside MT5
 - [ ] Forced tests on demo: each limit, a restart mid-trade, a dropped connection
 
 Decisions made while building:
@@ -167,7 +168,8 @@ Decisions made while building:
 - [x] News filter, with exported history for testing
 - [x] Strategies A, B and C
 - [x] Log the reason for every entry and rejection
-- [ ] Compile in MetaEditor and run `TestStrategy` inside MT5
+- [x] Compile in MetaEditor (2026-12-29: 0 errors, 0 warnings)
+- [ ] Run `TestStrategy` inside MT5
 - [ ] Export news history and check the payrolls hours
 - [ ] Run in signals-only mode and compare 20 signals per strategy with the chart
 
