@@ -1,6 +1,6 @@
 # Forex EA: Implementation Plan
 
-Status: **not started** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
+Status: **phase 1 in progress; risk and order code written, not yet compiled in MT5** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
 
 ## 1. Goal
 
@@ -89,7 +89,7 @@ Timer / new bar -> Strategy -> Signal -> Filters -> Risk manager -> Execution ->
 ```
 
 ```
-forex-ea/
+atom-forex-ea/
   Experts/ForexEA.mq5            wiring and event handlers only
   Include/ForexEA/
     Config.mqh                   inputs and validation
@@ -101,7 +101,9 @@ forex-ea/
     State.mqh                    saved state
     Journal.mqh                  trade and rejection log
     Alerts.mqh                   phone notifications
-  Scripts/Tests/                 unit tests run inside MT5
+    Tests/                       unit test code
+  Scripts/Tests/                 runs the unit tests inside MT5
+  tools/host_tests/              runs tests on the PC with a fake account
   tools/                         Python: Monte Carlo, reports
   presets/                       .set files per environment
   results/                       backtest reports with settings used
@@ -125,17 +127,35 @@ A phase starts only when the previous gate has passed.
 - [ ] Choose a broker and open a **demo** account
 - [ ] Install MT5 (not found on this PC on 2026-12-29)
 - [ ] Record contract specs, spreads, commission and swap for each symbol
-- [ ] Initialise the git repo; keep credentials out of it
+- [x] Initialise the git repo; keep credentials out of it
 - [ ] Download tick history and check for gaps
 
 **Gate:** an empty EA compiles and runs on demo, and history covers the test periods in section 7.
 
 ### Phase 1: Risk and execution core
-- [ ] Config validation, state storage and journal
-- [ ] Position sizing and exposure caps
-- [ ] Daily, weekly and total limits, plus the emergency stop
-- [ ] Order execution, retries and restart recovery
-- [ ] Unit tests for sizing, rounding, limits, day rollover and deposits
+- [x] Config validation, state storage and journal
+- [x] Position sizing and exposure caps
+- [x] Daily, weekly and total limits, plus the emergency stop
+- [x] Order execution, retries and restart recovery (pass on the PC against a fake broker)
+- [x] Unit tests for sizing, rounding, limits, day rollover and deposits (pass on the PC)
+- [ ] Compile in MetaEditor and run the unit tests inside MT5
+- [ ] Forced tests on demo: each limit, a restart mid-trade, a dropped connection
+
+Decisions made while building:
+
+- Deposits and withdrawals scale the baselines, keeping loss percentages unchanged. Adding the amount would let a withdrawal cause a false halt.
+- A new day or week starts from the last equity seen, so an overnight or weekend gap counts against the new period.
+- The daily budget is measured from the day's starting equity, so profit made today adds room. The 1.5% open-risk cap still applies.
+- Open risk counts every position on the account. One without a stop blocks all new entries.
+- If deal history cannot explain a balance change, entries stop. After 60 seconds the loss limits apply to the unexplained equity anyway.
+- Restarting after a halt needs a new `InpHaltResetCode`; drawdown is then measured from current equity.
+- Damaged state files stop the EA from starting.
+- After an unclear order reply, all entries wait until the broker's records show the result. With no trace after 30 connected seconds, the order counts as not filled.
+- No entries for the first 30 connected seconds after a start, so an order sent just before a restart can appear.
+- Only requotes and price changes are retried, at most three attempts, each with a fresh risk check.
+- Once closing starts it continues until flat, even if a new day lifts the lock.
+- The EA closes its own positions only. One found without a stop is closed at once.
+- Stops can be tightened, never loosened.
 
 **Gate:** all tests pass. On demo, forced tests of each limit, a mid-trade restart and a dropped connection leave no unprotected, duplicate or orphaned position.
 
