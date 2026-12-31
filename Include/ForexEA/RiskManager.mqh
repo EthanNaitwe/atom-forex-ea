@@ -19,6 +19,19 @@
 #define UNSETTLED_TIMEOUT_MS 60000
 #define ROUTINE_SAVE_MS      60000
 
+// Where the account stands against its limits. Losses are positive percentages.
+struct SRiskView
+  {
+   bool              started;
+   double            dayLoss;
+   double            weekLoss;
+   double            drawdown;
+   double            riskPct;          // per trade, after any throttle
+   bool              dayLocked;
+   bool              weekLocked;
+   int               haltReason;
+  };
+
 class CRiskManager
   {
 private:
@@ -343,6 +356,19 @@ public:
    string            JournalFile()
      {
       return(m_journalFile);
+     }
+
+   void              View(SRiskView &v)
+     {
+      double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+      v.started = m_started;
+      v.dayLoss = m_started ? LossPct(m_state.dayStartEquity, equity) : 0.0;
+      v.weekLoss = m_started ? LossPct(m_state.weekStartEquity, equity) : 0.0;
+      v.drawdown = m_started ? LossPct(m_state.peakEquity, equity) : 0.0;
+      v.riskPct = RiskPctNow(m_state, m_limits);
+      v.dayLocked = m_state.dayLocked != 0;
+      v.weekLocked = m_state.weekLocked != 0;
+      v.haltReason = m_state.haltReason;
      }
 
    bool              FlattenRequired()

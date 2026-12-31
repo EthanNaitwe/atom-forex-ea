@@ -28,6 +28,11 @@ inline string DoubleToString(double v, int d) { char b[64]; snprintf(b, 64, "%.*
 inline bool g_quiet = false;
 inline void Print(const string &s) { if (!g_quiet) printf("%s\n", s.c_str()); }
 
+inline std::vector<string> g_alerts;
+inline bool g_pushOk = true;
+inline void Alert(const string &s) { g_alerts.push_back(s); }
+inline bool SendNotification(const string &) { return g_pushOk; }
+
 // ---- fake account ----
 struct FakeDeal { long ticket, type, time; double profit; string symbol = ""; long magic = 0, entry = 0; ulong position = 0; double volume = 0, price = 0; };
 struct FakePos { string symbol; long type; double volume, open, sl, current; long magic = 0; ulong ticket = 0; double tp = 0; long time = 0; };

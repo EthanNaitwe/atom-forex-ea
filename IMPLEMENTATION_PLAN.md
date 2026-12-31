@@ -91,6 +91,7 @@ Timer / new bar -> Strategy -> Signal -> Filters -> Risk manager -> Execution ->
 ```
 atom-forex-ea/
   Experts/ForexEA.mq5            wiring and event handlers only
+  Experts/RiskAssistant.mq5      panel for trades placed by hand
   Include/ForexEA/
     Config.mqh                   inputs and validation
     StrategyRules.mqh            entry and exit rules for A, B and C
@@ -98,6 +99,7 @@ atom-forex-ea/
     MarketData.mqh               closed bars and MT5 indicators
     Filters.mqh                  spread, session, weekend, stale quotes
     News.mqh, NewsExport.mqh     news filter and calendar export
+    Assistant.mqh                watches and places manual trades
     RiskManager.mqh              sizing, exposure, limits, halt
     Execution.mqh                orders, retries, reconciliation
     State.mqh                    saved state
@@ -250,6 +252,21 @@ A new idea, not a retuned A, B or C. Design fixed on 2026-12-30, before any resu
 - At 0.25% risk, one minimum lot needs about $8,000 to $14,000 on the currency pairs and $33,000 on gold.
 - AUDUSD and NZDUSD hardly traded in 2010-2012, because spreads were above the limit.
 - The holdout is still unopened.
+
+### Risk assistant
+Built on 2026-12-31, after all four strategies failed. It reuses the risk and order code for trades the user decides on.
+
+- [x] Position sizing and placing from a stop line
+- [x] Watches the whole account: missing stops, oversized trades, loss limits
+- [x] PC tests (55 checks) and a driver on real Strategy Tester trades (14 checks)
+- [ ] Try it on the demo account: warnings first, then protection
+
+Decisions:
+
+- Warnings only by default, because protection closes trades the user opened by hand.
+- A separate program from the EA, with its own magic number and saved state.
+- One trade per symbol and the USD limit still apply to trades it places.
+- Oversized manual trades are reported, not closed. The daily limit is the backstop.
 
 ### Phase 4: Demo
 - [ ] Deploy to a VPS close to the broker's servers

@@ -42,6 +42,7 @@ private:
    long              m_login;
    uint              m_deviation;
    bool              m_tester;
+   bool              m_wholeAccount;   // may close trades opened by hand or by other programs
    bool              m_flattening;     // stays on until no position is left
    bool              m_starting;
    ulong             m_startSince;
@@ -123,6 +124,12 @@ private:
    bool              IsOwn(const ulong ticket)
      {
       return(ticket != 0 && OwnMagic(PositionGetInteger(POSITION_MAGIC)));
+     }
+
+   // Positions this program is allowed to close
+   bool              InScope(const ulong ticket)
+     {
+      return(ticket != 0 && (m_wholeAccount || IsOwn(ticket)));
      }
 
    bool              SelectRecentDeals()
@@ -220,7 +227,7 @@ private:
 
    bool              SendClose(const ulong ticket, const string reason)
      {
-      if(!PositionSelectByTicket(ticket) || !OwnMagic(PositionGetInteger(POSITION_MAGIC)))
+      if(!PositionSelectByTicket(ticket) || !InScope(ticket))
          return(false);
       string symbol = PositionGetString(POSITION_SYMBOL);
       bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
@@ -258,7 +265,7 @@ private:
       for(int i = PositionsTotal() - 1; i >= 0; i--)
         {
          ulong ticket = PositionGetTicket(i);
-         if(!IsOwn(ticket) || (!all && PositionGetDouble(POSITION_SL) > 0.0))
+         if(!InScope(ticket) || (!all && PositionGetDouble(POSITION_SL) > 0.0))
             continue;
          any = true;
          SendClose(ticket, reason);
@@ -275,6 +282,7 @@ public:
       m_login = AccountInfoInteger(ACCOUNT_LOGIN);
       m_deviation = deviationPoints;
       m_tester = (MQLInfoInteger(MQL_TESTER) != 0);
+      m_wholeAccount = false;
       m_flattening = false;
       m_starting = !m_tester;
       m_startSince = ClockMs();
@@ -286,11 +294,23 @@ public:
       m_nextClose = 0;
      }
 
+   // For the risk assistant. Closing everything then covers every position, and
+   // a missing stop is left to the caller, which gives the trader time to add one.
+   void              WatchWholeAccount()
+     {
+      m_wholeAccount = true;
+     }
+
+   bool              CanTrade()
+     {
+      return(Connected() && TradingAllowed());
+     }
+
    int               OwnPositions()
      {
       int own = 0;
       for(int i = PositionsTotal() - 1; i >= 0; i--)
-         if(IsOwn(PositionGetTicket(i)))
+         if(InScope(PositionGetTicket(i)))
             own++;
       return(own);
      }
@@ -335,7 +355,8 @@ public:
             CloseOwn(true, reason);
          return;
         }
-      CloseOwn(false, "no stop-loss");
+      if(!m_wholeAccount)
+         CloseOwn(false, "no stop-loss");
      }
 
    // Opens a market position. The risk manager must have been updated in this event.

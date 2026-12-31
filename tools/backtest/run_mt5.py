@@ -2,6 +2,7 @@
 
     python tools/backtest/run_mt5.py news             export news history
     python tools/backtest/run_mt5.py unit             run the unit tests inside MT5
+    python tools/backtest/run_mt5.py assistant        test the risk assistant on real MT5 trades
     python tools/backtest/run_mt5.py smoke            all strategies, 2022, real limits
     python tools/backtest/run_mt5.py grid A           every setting of A (or B, C, D)
     python tools/backtest/run_mt5.py final  --use A [--set Input=value ...]
@@ -18,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import protocol as P
@@ -68,9 +69,9 @@ def set_file(label, use, overrides, sweep, point=None):
     return "\r\n".join(lines) + "\r\n"
 
 
-def tester_ini(set_name, period, optimise, model, deposit=10000):
+def tester_ini(set_name, period, optimise, model, deposit=10000, expert="ForexEA"):
     keys = {
-        "Expert": r"atom-forex-ea\Experts\ForexEA", "ExpertParameters": set_name,
+        "Expert": "atom-forex-ea\\Experts\\" + expert, "ExpertParameters": set_name,
         "Symbol": "EURUSD", "Period": "H1", "Model": model, "ExecutionMode": 0,
         "Optimization": 1 if optimise else 0, "OptimizationCriterion": 6,
         "FromDate": period[0].strftime("%Y.%m.%d"), "ToDate": period[1].strftime("%Y.%m.%d"),
@@ -135,7 +136,7 @@ def commit():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["news", "unit", "smoke", "grid", "final", "holdout"])
+    ap.add_argument("kind", choices=["news", "unit", "assistant", "smoke", "grid", "final", "holdout"])
     ap.add_argument("strategy", nargs="?", choices=["A", "B", "C", "D"])
     ap.add_argument("--use", default="", help="strategies to switch on, e.g. A or AB")
     ap.add_argument("--set", action="append", default=[], metavar="Input=value")
@@ -156,6 +157,17 @@ def main():
                 start(script_ini(s), 1)
         if not a.dry_run:
             show_logs(data / "MQL5/Logs", began, ["(EURUSD,H1)"])
+        return
+
+    if a.kind == "assistant":
+        # EURUSD fell a full cent on the first day, which trips the daily limit
+        ini = tester_ini("", (date(2022, 1, 3), date(2022, 1, 8)), False, 1, 100000, r"Tests\TestAssistant")
+        if a.dry_run:
+            print(ini)
+            return
+        start(ini, 1)
+        agents = data.parents[1] / "Tester" / data.name
+        show_logs(agents, began, ["ok: ", "FAILED: ", "AssistantTest: ", "critical", "OnInit returns"])
         return
 
     if a.kind == "grid" and not a.strategy:
