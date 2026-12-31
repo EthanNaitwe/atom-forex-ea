@@ -2,7 +2,7 @@
 
 MT5 Expert Advisor with strict loss limits. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the design and status.
 
-**It only logs signals by default.** It has three strategies, entry filters and strict risk limits, but no strategy has been backtested, so none is known to be profitable. It compiles in MetaEditor but has not been run in a real MT5 terminal.
+**It only logs signals by default.** It has four strategies, entry filters and strict risk limits, but **all four lost money after costs in walk-forward backtests** (see phases 3 and 3b in the plan). Do not trade them with real money.
 
 Attach it to **one** chart. It handles EURUSD, GBPUSD and USDJPY itself. If your broker adds a suffix, such as `EURUSD.m`, change the symbol inputs.
 
@@ -31,6 +31,8 @@ python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/risk_manage
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/execution.cpp -o execution.exe
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/strategy.cpp -o strategy.exe
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/runner.cpp -o runner.exe
+python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/report.cpp -o report.exe
+python tools/backtest/test_backtest.py
 ```
 
 The PC tests check logic against a fake account. They do not replace compiling in MetaEditor or testing on demo.
@@ -41,9 +43,23 @@ Every signal, skipped entry and exit is written to `MQL5/Files/ForexEA_journal_<
 
 ## News
 
-Live, the EA refreshes MT5's economic calendar itself. The Strategy Tester cannot read the calendar, so run `Scripts/Tools/ExportNews` once before backtesting. It lists the server hours at which US payrolls appear. They should nearly all share one hour; two common hours mean the history is an hour out for part of each year, and the news filter cannot be trusted in backtests.
+Live, the EA refreshes MT5's economic calendar itself. The Strategy Tester cannot read the calendar, so run `Scripts/Tools/ExportNews` once before backtesting. MT5 gives past calendar dates with today's clock offset, so the script corrects for clock changes. It then checks that US payrolls line up with price jumps and writes no file if they do not. If that happens, change its `InpClock` input: many brokers follow US clock changes, MetaQuotes-Demo follows European ones.
 
 If news data is missing, entries are blocked.
+
+## Backtesting
+
+Needs Python 3 and MT5 logged in to a hedging account. **Close MT5 first**: the runner starts it, runs the test and lets it shut down. Tests place no orders on the account.
+
+```
+python tools/backtest/run_mt5.py news        # once: export news history
+python tools/backtest/run_mt5.py unit        # unit tests inside MT5
+python tools/backtest/run_mt5.py smoke       # one short run
+python tools/backtest/run_mt5.py grid A      # then B and C
+python tools/backtest/analyse.py walkforward <label printed by the run>
+```
+
+`final` and `holdout` runs, and all options, are described at the top of `run_mt5.py`. Every run is logged in `results/runs.csv`. The holdout (2024-2026) can be opened once only, so do not use those years in the Strategy Tester by hand.
 
 ## Test trades (demo accounts only)
 

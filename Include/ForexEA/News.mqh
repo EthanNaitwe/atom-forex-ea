@@ -17,6 +17,48 @@ enum ENUM_NEWS_CHECK
    NEWS_UNKNOWN      // no data for this time: treat as unsafe
   };
 
+// Which clock changes the broker's server follows
+enum ENUM_SERVER_CLOCK
+  {
+   CLOCK_FIXED,      // none
+   CLOCK_EUROPE,     // last Sunday of March to last Sunday of October
+   CLOCK_US          // second Sunday of March to first Sunday of November
+  };
+
+// Midnight at the start of a date, in seconds
+long DateSeconds(const int year, const int month, const int day)
+  {
+   long y = month <= 2 ? year - 1 : year;           // years start in March here
+   long m = month <= 2 ? month + 9 : month - 3;
+   long days = 365 * y + y / 4 - y / 100 + y / 400 + (153 * m + 2) / 5 + day - 1 - 719468;
+   return(days * 86400);
+  }
+
+// First Sunday on or after a date
+long SundayFrom(const int year, const int month, const int day)
+  {
+   long t = DateSeconds(year, month, day);
+   long weekDay = (t / 86400 + 4) % 7;              // 0 = Sunday
+   return(t + (7 - weekDay) % 7 * 86400);
+  }
+
+bool SummerTime(const long t, const ENUM_SERVER_CLOCK clock)
+  {
+   if(clock == CLOCK_FIXED)
+      return(false);
+   int year = 1970 + (int)(t / 31556952);           // right except within a day of New Year
+   if(clock == CLOCK_EUROPE)
+      return(t >= SundayFrom(year, 3, 25) && t < SundayFrom(year, 10, 25));
+   return(t >= SundayFrom(year, 3, 8) && t < SundayFrom(year, 11, 1));
+  }
+
+// MT5 gives every calendar date with today's clock offset, while prices keep the
+// offset of their own day. Returns the calendar time on the price clock.
+long PriceClock(const long t, const long now, const ENUM_SERVER_CLOCK clock)
+  {
+   return(t + ((SummerTime(t, clock) ? 1 : 0) - (SummerTime(now, clock) ? 1 : 0)) * 3600);
+  }
+
 class CNews
   {
 private:
@@ -48,7 +90,7 @@ public:
    bool              Load(const string file, const int commonFlag)
      {
       Clear();
-      int h = FileOpen(file, FILE_READ | FILE_CSV | FILE_ANSI | commonFlag, ',');
+      int h = FileOpen(file, FILE_READ | FILE_SHARE_READ | FILE_CSV | FILE_ANSI | commonFlag, ',');
       if(h == INVALID_HANDLE)
          return(false);
       long from = StringToInteger(FileReadString(h));

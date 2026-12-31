@@ -9,6 +9,7 @@
 #include "../Include/ForexEA/Config.mqh"
 #include "../Include/ForexEA/StrategyRunner.mqh"
 #include "../Include/ForexEA/NewsExport.mqh"
+#include "../Include/ForexEA/TestReport.mqh"
 
 #define NEWS_LIVE_FILE "ForexEA_news_live.csv"
 
@@ -19,6 +20,18 @@ CFilters     g_filters;
 CNews        g_news;
 string       g_testName;
 ulong        g_nextNews = 0;
+CTestReport  g_report;              // backtests only
+bool         g_reporting = false;
+double       g_startBalance = 0.0;
+
+// Symbols 4 to 8 are loaded only if the daily strategy is on, or still has a
+// position there to manage. An empty name leaves the slot unused.
+bool SetDailySymbol(const int slot, const string symbol, const int maxSpread)
+  {
+   if(symbol == "" || (!InpUseDaily && g_exec.FindPosition(symbol, STRATEGY_DAILY) == 0))
+      return(true);
+   return(g_runner.SetSymbol(slot, symbol, maxSpread, InpBreakoutBars, InpDailyBars));
+  }
 
 int OnInit()
   {
@@ -38,9 +51,13 @@ int OnInit()
    g_runner.Enable(STRATEGY_BREAKOUT, InpUseBreakout);
    g_runner.Enable(STRATEGY_PULLBACK, InpUsePullback);
    g_runner.Enable(STRATEGY_REVERSION, InpUseReversion);
-   if(!g_runner.SetSymbol(0, InpSymbol1, InpMaxSpread1, InpBreakoutBars) ||
-      !g_runner.SetSymbol(1, InpSymbol2, InpMaxSpread2, InpBreakoutBars) ||
-      !g_runner.SetSymbol(2, InpSymbol3, InpMaxSpread3, InpBreakoutBars))
+   g_runner.Enable(STRATEGY_DAILY, InpUseDaily);
+   if(!g_runner.SetSymbol(0, InpSymbol1, InpMaxSpread1, InpBreakoutBars, InpDailyBars) ||
+      !g_runner.SetSymbol(1, InpSymbol2, InpMaxSpread2, InpBreakoutBars, InpDailyBars) ||
+      !g_runner.SetSymbol(2, InpSymbol3, InpMaxSpread3, InpBreakoutBars, InpDailyBars) ||
+      !SetDailySymbol(3, InpSymbol4, InpMaxSpread4) || !SetDailySymbol(4, InpSymbol5, InpMaxSpread5) ||
+      !SetDailySymbol(5, InpSymbol6, InpMaxSpread6) || !SetDailySymbol(6, InpSymbol7, InpMaxSpread7) ||
+      !SetDailySymbol(7, InpSymbol8, InpMaxSpread8))
      {
       Print("A symbol could not be set up: check the names match your broker's");
       return(INIT_FAILED);
@@ -52,7 +69,13 @@ int OnInit()
      }
    g_nextNews = 0;
    g_testName = "ForexEA_TEST_" + IntegerToString(InpMagic);
-   if(!EventSetTimer(1))
+   g_reporting = (MQLInfoInteger(MQL_TESTER) != 0 && InpTestLabel != "");
+   g_startBalance = AccountInfoDouble(ACCOUNT_BALANCE);
+   if(g_reporting)
+      g_report.Init(InpMagic);
+   // The tester really simulates every timer event; once a second would mean
+   // hundreds of millions of calls in a long test
+   if(!EventSetTimer(MQLInfoInteger(MQL_TESTER) != 0 ? 60 : 1))
       return(INIT_FAILED);
    return(INIT_SUCCEEDED);
   }
@@ -114,6 +137,35 @@ void Process()
    g_runner.Process(g_risk, g_exec, g_filters, g_news, ready);
    if(ready)
       TestCommand();
+   if(g_reporting)
+      g_report.Update();
+  }
+
+// The settings that vary between runs; also makes each file name unique
+string SettingsText()
+  {
+   string text = "";
+   if(InpUseBreakout)
+      text += "A_" + IntegerToString(InpBreakoutBars) + "_" + DoubleToString(InpBreakoutStopAtr, 2);
+   if(InpUsePullback)
+      text += (text == "" ? "" : "-") + "B_" + DoubleToString(InpPullbackRsi, 1) + "_" +
+              DoubleToString(InpPullbackStopAtr, 2) + "_" + DoubleToString(InpPullbackTargetR, 2);
+   if(InpUseReversion)
+      text += (text == "" ? "" : "-") + "C_" + DoubleToString(InpReversionMaxAdx, 1) + "_" +
+              DoubleToString(InpReversionStopAtr, 2) + "_" + IntegerToString(InpReversionMaxBars);
+   if(InpUseDaily)
+      text += (text == "" ? "" : "-") + "D_" + IntegerToString(InpDailyBars) + "_" + DoubleToString(InpDailyStopAtr, 2);
+   return(text);
+  }
+
+// Called by the Strategy Tester at the end of each run
+double OnTester()
+  {
+   if(!g_reporting)
+      return(0.0);
+   // Several strategies together would make a very long file name
+   string suffix = StringLen(SettingsText()) <= 24 ? SettingsText() : "run";
+   return((double)g_report.Write(InpTestLabel + "__" + suffix, SettingsText(), g_startBalance));
   }
 
 void OnTick()

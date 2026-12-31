@@ -22,7 +22,7 @@ struct Bot {
     filters.Setup(f);
     run.Setup(p, signalsOnly, risk.JournalFile());
     run.Enable(only, true);
-    Check(run.SetSymbol(0, "EURUSD", 15, 20) && run.SetSymbol(1, "GBPUSD", 20, 20) && run.SetSymbol(2, "USDJPY", 20, 20), "symbols");
+    Check(run.SetSymbol(0, "EURUSD", 15, 20, 50) && run.SetSymbol(1, "GBPUSD", 20, 20, 50) && run.SetSymbol(2, "USDJPY", 20, 20, 50), "symbols");
   }
   void Step(int seconds = 1) {
     mt.ticks += seconds * 1000; mt.now += seconds;
@@ -116,7 +116,31 @@ int main() {
   { Bot b; Begin(b, STRATEGY_BREAKOUT); b.run.Enable(STRATEGY_PULLBACK, true); Breakout(); auto &r = mt.indicators["EURUSD/rsi/0"]; r[2] = 35; r[1] = 42; b.Step(5);
     Check(mt.positions.size() == 1, "one position per symbol across strategies"); }
   { Bot b; Begin(b, STRATEGY_BREAKOUT); mt.equity = 9790; Breakout(); b.Step(5); Check(mt.sends == 0, "no entries after the daily limit"); }
-  { Bot b; World(); b.Start(STRATEGY_BREAKOUT); Check(!b.run.SetSymbol(0, "MISSING", 15, 20), "unknown symbol refused"); }
+  // daily trend: signal at midnight, entry after rollover, on a daily-only symbol
+  { Bot b; World(); const long D = T - 8 * 3600; mt.now = D - 40; b.Start(STRATEGY_DAILY);
+    Check(b.run.SetSymbol(3, "AUDUSD", 25, 20, 50), "daily symbol");
+    for (string s : {"EURUSD", "GBPUSD", "USDJPY", "AUDUSD"}) { mt.indicators[s + "/atrd/0"] = std::vector<double>(50, 0.0080); for (int i = 100; i >= 1; i--) AddBar(s, PERIOD_D1, D - i * 86400); }
+    b.Step(); b.Step(35); Check(mt.sends == 0, "no daily signal in a flat market");
+    for (string s : {"EURUSD", "GBPUSD", "USDJPY", "AUDUSD"}) AddBar(s, PERIOD_D1, D);
+    BarsOf("AUDUSD", PERIOD_D1)[1].close = 1.1011; b.Step(5); b.Step(1200);
+    Check(mt.sends == 0 && Said("SIGNAL AUDUSD daily buy"), "a daily signal waits out rollover");
+    b.Step(700); Check(mt.positions.size() == 1 && mt.positions[0].symbol == "AUDUSD" && mt.positions[0].magic == 5, "then it is taken");
+    Check(std::fabs(mt.positions[0].open - mt.positions[0].sl - 0.024) < 2e-5, "daily stop is 3 ATR");
+    mt.now = D + 86400 + 60; for (string s : {"EURUSD", "GBPUSD", "USDJPY", "AUDUSD"}) AddBar(s, PERIOD_D1, D + 86400);
+    BarsOf("AUDUSD", PERIOD_D1)[1].close = 1.1090; mt.bid = 1.1090; mt.ask = 1.1091; mt.positions[0].current = 1.1090; b.Step();
+    Check(std::fabs(mt.positions[0].sl - 1.0850) < 2e-5, "daily stop trails the close"); }
+  // clock changes, checked against published dates
+  Check(DateSeconds(1970, 1, 1) == 0 && DateSeconds(2020, 2, 29) == 1582934400 && DateSeconds(2023, 12, 31) == 1703980800, "date arithmetic");
+  Check(!SummerTime(DateSeconds(2021, 3, 27), CLOCK_EUROPE) && SummerTime(DateSeconds(2021, 3, 28), CLOCK_EUROPE) &&
+        SummerTime(DateSeconds(2021, 10, 30), CLOCK_EUROPE) && !SummerTime(DateSeconds(2021, 10, 31), CLOCK_EUROPE), "European dates");
+  Check(!SummerTime(DateSeconds(2021, 3, 13), CLOCK_US) && SummerTime(DateSeconds(2021, 3, 14), CLOCK_US) &&
+        SummerTime(DateSeconds(2021, 11, 6), CLOCK_US) && !SummerTime(DateSeconds(2021, 11, 7), CLOCK_US), "US dates");
+  { long w = DateSeconds(2021, 1, 8), su = DateSeconds(2021, 7, 2);
+    Check(PriceClock(su, w, CLOCK_EUROPE) == su + 3600 && PriceClock(w, w, CLOCK_EUROPE) == w && PriceClock(w, su, CLOCK_EUROPE) == w - 3600 &&
+          PriceClock(su, w, CLOCK_FIXED) == su, "calendar to price clock"); }
+  { Bot b; World(); mt.lazy = true; b.Start(STRATEGY_BREAKOUT); b.Step(); b.Step(35); Breakout(); b.Step(5);
+    Check(mt.positions.size() == 1, "indicators that update only when read (Strategy Tester)"); }
+  { Bot b; World(); b.Start(STRATEGY_BREAKOUT); Check(!b.run.SetSymbol(0, "MISSING", 15, 20, 50), "unknown symbol refused"); }
   printf("Runner: %d checks, %d failed\n", checks, failures);
   return failures ? 1 : 0;
 }

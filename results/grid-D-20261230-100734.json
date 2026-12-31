@@ -1,0 +1,171 @@
+{
+  "label": "grid-D-20261230-100734",
+  "strategy": "D",
+  "folds": [
+    {
+      "year": 2013,
+      "setting": {
+        "InpDailyBars": 60.0,
+        "InpDailyStopAtr": 4.0
+      },
+      "train_pf": 1.1055645419710307,
+      "test_pf": 0.5488246151337555,
+      "trades": 28,
+      "total_pct": -1.4388791641714538
+    },
+    {
+      "year": 2014,
+      "setting": {
+        "InpDailyBars": 80.0,
+        "InpDailyStopAtr": 3.0
+      },
+      "train_pf": 1.0116851642616886,
+      "test_pf": 4.451837489191914,
+      "trades": 27,
+      "total_pct": 6.794027212915467
+    },
+    {
+      "year": 2015,
+      "setting": {
+        "InpDailyBars": 80.0,
+        "InpDailyStopAtr": 4.0
+      },
+      "train_pf": 2.0695252819670205,
+      "test_pf": 0.5617347754843373,
+      "trades": 17,
+      "total_pct": -0.7060810638953701
+    },
+    {
+      "year": 2016,
+      "setting": {
+        "InpDailyBars": 100.0,
+        "InpDailyStopAtr": 3.0
+      },
+      "train_pf": 1.7544646573898641,
+      "test_pf": 0.4389955801355778,
+      "trades": 27,
+      "total_pct": -1.559940915741678
+    },
+    {
+      "year": 2017,
+      "setting": {
+        "InpDailyBars": 60.0,
+        "InpDailyStopAtr": 5.0
+      },
+      "train_pf": 1.5596206359814508,
+      "test_pf": 0.488230492538921,
+      "trades": 21,
+      "total_pct": -1.208933588003791
+    },
+    {
+      "year": 2018,
+      "setting": {
+        "InpDailyBars": 100.0,
+        "InpDailyStopAtr": 2.0
+      },
+      "train_pf": 0.863761553448175,
+      "test_pf": 0.5706455182004192,
+      "trades": 36,
+      "total_pct": -1.7861681182821678
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "InpDailyBars": 60.0,
+        "InpDailyStopAtr": 2.0
+      },
+      "train_pf": 0.8859574160498305,
+      "test_pf": 0.354231961787663,
+      "trades": 45,
+      "total_pct": -4.259951129520968
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "InpDailyBars": 20.0,
+        "InpDailyStopAtr": 2.0
+      },
+      "train_pf": 0.8001193113127779,
+      "test_pf": 1.9561812915610601,
+      "trades": 73,
+      "total_pct": 5.423361169592987
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "InpDailyBars": 60.0,
+        "InpDailyStopAtr": 2.0
+      },
+      "train_pf": 1.0459902039775808,
+      "test_pf": 0.3573038976658886,
+      "trades": 44,
+      "total_pct": -3.679536191265774
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "InpDailyBars": 20.0,
+        "InpDailyStopAtr": 2.0
+      },
+      "train_pf": 0.7766657527798672,
+      "test_pf": 0.9909448183011219,
+      "trades": 82,
+      "total_pct": -0.0742034096644516
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "InpDailyBars": 20.0,
+        "InpDailyStopAtr": 5.0
+      },
+      "train_pf": 1.4074159646471482,
+      "test_pf": 0.5653903425566256,
+      "trades": 30,
+      "total_pct": -1.0548362137069514
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 430,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.921,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 12.14,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 18.51,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -4.16,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -10.35,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "InpDailyBars": 20.0,
+    "InpDailyStopAtr": 5.0
+  }
+}

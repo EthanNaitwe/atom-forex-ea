@@ -55,12 +55,15 @@ bool WeekendBlocked(const long t, const int fridayLastHour)
    return(day == 0 || day == 6 || (day == 5 && (t % 86400) / 3600 >= fridayLastHour));
   }
 
-// Is `previous` the bar directly before `current`? A weekend gap is normal.
+// Is `previous` the bar directly before `current`? A weekend gap is normal, and
+// so is a holiday next to a weekend on daily bars.
 bool BarGapOk(const long previous, const long current, const int periodSeconds)
   {
    long gap = current - previous;
    if(gap == periodSeconds)
       return(true);
+   if(periodSeconds == 86400)
+      return(gap > 0 && gap <= 5 * 86400);
    return(gap > 0 && WeekDay(previous) == 5 && gap <= 3 * 86400 + periodSeconds);
   }
 

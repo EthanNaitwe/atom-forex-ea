@@ -1,0 +1,123 @@
+{
+  "label": "grid-B-20261230-093555",
+  "strategy": "B",
+  "folds": [
+    {
+      "year": 2018,
+      "setting": {
+        "InpPullbackRsi": 40.0,
+        "InpPullbackStopAtr": 2.0,
+        "InpPullbackTargetR": 3.0
+      },
+      "train_pf": 0.8861647196267175,
+      "test_pf": 0.9899111210246607,
+      "trades": 243,
+      "total_pct": -0.8656096449268884
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "InpPullbackRsi": 40.0,
+        "InpPullbackStopAtr": 2.0,
+        "InpPullbackTargetR": 3.0
+      },
+      "train_pf": 0.9295077264245906,
+      "test_pf": 0.7174390849443227,
+      "trades": 248,
+      "total_pct": -26.14719240159833
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "InpPullbackRsi": 40.0,
+        "InpPullbackStopAtr": 2.0,
+        "InpPullbackTargetR": 2.0
+      },
+      "train_pf": 0.8799773644663509,
+      "test_pf": 0.743254467741925,
+      "trades": 257,
+      "total_pct": -21.4552100847283
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "InpPullbackRsi": 45.0,
+        "InpPullbackStopAtr": 2.0,
+        "InpPullbackTargetR": 2.0
+      },
+      "train_pf": 0.8520263842219549,
+      "test_pf": 0.0,
+      "trades": 0,
+      "total_pct": 0
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "InpPullbackRsi": 30.0,
+        "InpPullbackStopAtr": 1.0,
+        "InpPullbackTargetR": 2.0
+      },
+      "train_pf": 0.9623850944831801,
+      "test_pf": 1.0553395315580936,
+      "trades": 123,
+      "total_pct": 2.027510504225586
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "InpPullbackRsi": 30.0,
+        "InpPullbackStopAtr": 1.0,
+        "InpPullbackTargetR": 2.0
+      },
+      "train_pf": 1.0228482505499952,
+      "test_pf": 0.9692882625105561,
+      "trades": 131,
+      "total_pct": -1.293971032950833
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 1002,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.86,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 46.65,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 61.12,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -56.15,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -49.76,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 32,
+  "next_setting": {
+    "InpPullbackRsi": 30.0,
+    "InpPullbackStopAtr": 1.0,
+    "InpPullbackTargetR": 3.0
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "label": "grid-A-20261230-093049",
+  "strategy": "A",
+  "folds": [
+    {
+      "year": 2018,
+      "setting": {
+        "InpBreakoutBars": 50.0,
+        "InpBreakoutStopAtr": 3.0
+      },
+      "train_pf": 1.127977598735099,
+      "test_pf": 0.7360576932586894,
+      "trades": 80,
+      "total_pct": -4.490324645652316
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "InpBreakoutBars": 10.0,
+        "InpBreakoutStopAtr": 2.5
+      },
+      "train_pf": 1.0215400582903629,
+      "test_pf": 1.2077446851693348,
+      "trades": 163,
+      "total_pct": 5.723032265828535
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "InpBreakoutBars": 10.0,
+        "InpBreakoutStopAtr": 2.0
+      },
+      "train_pf": 0.9998866230836114,
+      "test_pf": 1.142174376603792,
+      "trades": 217,
+      "total_pct": 6.353765188114299
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "InpBreakoutBars": 10.0,
+        "InpBreakoutStopAtr": 2.0
+      },
+      "train_pf": 1.1407961431525515,
+      "test_pf": 0.7633338525733332,
+      "trades": 227,
+      "total_pct": -11.711779183642998
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "InpBreakoutBars": 20.0,
+        "InpBreakoutStopAtr": 1.5
+      },
+      "train_pf": 1.0609690941111862,
+      "test_pf": 1.2876032411696743,
+      "trades": 184,
+      "total_pct": 11.246114711234341
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "InpBreakoutBars": 40.0,
+        "InpBreakoutStopAtr": 1.5
+      },
+      "train_pf": 1.3261306573192857,
+      "test_pf": 0.5835498578260154,
+      "trades": 137,
+      "total_pct": -13.894912369313852
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 1008,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.968,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 28.3,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 41.66,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -9.75,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -18.02,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "InpBreakoutBars": 50.0,
+    "InpBreakoutStopAtr": 3.0
+  }
+}

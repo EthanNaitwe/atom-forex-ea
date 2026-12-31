@@ -146,7 +146,7 @@ private:
       m_pending = true;
       m_pendingSymbol = symbol;
       m_pendingPrice = price;
-      m_pendingSince = GetTickCount64();
+      m_pendingSince = ClockMs();
      }
 
    // Works out what happened to the pending order from the broker's records
@@ -156,7 +156,7 @@ private:
          return;
       if(!Connected())
         {
-         m_pendingSince = GetTickCount64();   // only connected time counts
+         m_pendingSince = ClockMs();   // only connected time counts
          return;
         }
 
@@ -180,7 +180,7 @@ private:
          if(OrderGetTicket(i) != 0 && OwnMagic(OrderGetInteger(ORDER_MAGIC)) &&
             OrderGetString(ORDER_SYMBOL) == m_pendingSymbol)
            {
-            m_pendingSince = GetTickCount64();   // still being processed
+            m_pendingSince = ClockMs();   // still being processed
             return;
            }
         }
@@ -208,10 +208,10 @@ private:
         }
       if(opened)
         {
-         m_pendingSince = GetTickCount64();      // filled; the position will appear
+         m_pendingSince = ClockMs();      // filled; the position will appear
          return;
         }
-      if(GetTickCount64() - m_pendingSince >= PENDING_TIMEOUT_MS)
+      if(ClockMs() - m_pendingSince >= PENDING_TIMEOUT_MS)
         {
          m_pending = false;
          m_journal.Write("NOT_FILLED", m_pendingSymbol, "no position, order or deal found");
@@ -252,7 +252,7 @@ private:
    // Success is judged by the position disappearing, not by the reply.
    void              CloseOwn(const bool all, const string reason)
      {
-      if(!m_tester && GetTickCount64() < m_nextClose)
+      if(!m_tester && ClockMs() < m_nextClose)
          return;
       bool any = false;
       for(int i = PositionsTotal() - 1; i >= 0; i--)
@@ -264,7 +264,7 @@ private:
          SendClose(ticket, reason);
         }
       if(any)
-         m_nextClose = GetTickCount64() + CLOSE_RETRY_MS;
+         m_nextClose = ClockMs() + CLOSE_RETRY_MS;
      }
 
 public:
@@ -277,7 +277,7 @@ public:
       m_tester = (MQLInfoInteger(MQL_TESTER) != 0);
       m_flattening = false;
       m_starting = !m_tester;
-      m_startSince = GetTickCount64();
+      m_startSince = ClockMs();
       m_pending = false;
       m_pendingSymbol = "";
       m_pendingPrice = 0.0;
@@ -313,12 +313,12 @@ public:
       ResolvePending();
       if(!Connected())
         {
-         m_startSince = GetTickCount64();
+         m_startSince = ClockMs();
          if(flattenRequired)
             m_flattening = true;
          return;
         }
-      if(m_starting && GetTickCount64() - m_startSince >= START_WAIT_MS)
+      if(m_starting && ClockMs() - m_startSince >= START_WAIT_MS)
          m_starting = false;
 
       if(flattenRequired && !m_flattening)

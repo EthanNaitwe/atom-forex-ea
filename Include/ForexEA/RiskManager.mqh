@@ -14,6 +14,7 @@
 #include "RiskMath.mqh"
 #include "State.mqh"
 #include "Journal.mqh"
+#include "Clock.mqh"
 
 #define UNSETTLED_TIMEOUT_MS 60000
 #define ROUTINE_SAVE_MS      60000
@@ -41,7 +42,7 @@ private:
 
    void              Save()
      {
-      m_lastSave = GetTickCount64();
+      m_lastSave = ClockMs();
       if(m_persist && !m_store.Save(m_state))
          m_journal.Write("ERROR", "", "risk state could not be saved");
      }
@@ -131,10 +132,10 @@ private:
       if(!m_unsettledNow)
         {
          m_unsettledNow = true;
-         m_unsettledSince = GetTickCount64();
+         m_unsettledSince = ClockMs();
          return(false);
         }
-      return(GetTickCount64() - m_unsettledSince >= UNSETTLED_TIMEOUT_MS);
+      return(ClockMs() - m_unsettledSince >= UNSETTLED_TIMEOUT_MS);
      }
 
    void              Report(const int events, const double equity)
@@ -333,7 +334,7 @@ public:
 
       int events = RiskStep(m_state, m_limits, (long)TimeCurrent(), equity, settled);
       Report(events, equity);
-      if(changed || events != 0 || GetTickCount64() - m_lastSave >= ROUTINE_SAVE_MS)
+      if(changed || events != 0 || ClockMs() - m_lastSave >= ROUTINE_SAVE_MS)
          Save();
       m_settled = settled;
       return(settled && !MustFlatten(m_state));

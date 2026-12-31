@@ -18,6 +18,7 @@ void DefaultParams(SStrategyParams &p)
    p.reversionStopAtr = 1.5;
    p.reversionMaxAdx = 20.0;
    p.reversionMaxBars = 24;
+   p.dailyStopAtr = 3.0;
   }
 
 void TestBreakout()
@@ -41,6 +42,12 @@ void TestBreakout()
    Check(Near(TrailingStop(STRATEGY_BREAKOUT, true, d, p), 1.24), "buy trail sits below the close");
    Check(Near(TrailingStop(STRATEGY_BREAKOUT, false, d, p), 1.26), "sell trail sits above the close");
    Check(!ExitSignal(STRATEGY_BREAKOUT, true, 999, d, p), "breakout exits only by its stop");
+   Check(EntrySignal(STRATEGY_DAILY, d, p) == 1, "daily trend buys a breakout");
+   Check(Near(StopDistance(STRATEGY_DAILY, d, p), 0.015), "daily stop is 3 ATR");
+   Check(Near(TrailingStop(STRATEGY_DAILY, true, d, p), 1.235), "daily trail uses its own distance");
+   Check(TargetDistance(STRATEGY_DAILY, 0.015, p) == 0.0 && !ExitSignal(STRATEGY_DAILY, true, 999, d, p), "daily exits only by its stop");
+   Check(BarGapOk(1767571200, 1767571200 + 2 * 86400, 86400), "a midweek holiday is a normal gap on daily bars");
+   Check(!BarGapOk(1767571200, 1767571200 + 6 * 86400, 86400), "a missing week of daily bars is not");
   }
 
 void TestPullback()

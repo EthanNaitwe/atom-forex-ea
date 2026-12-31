@@ -12,8 +12,10 @@
 #include "Filters.mqh"
 #include "MarketData.mqh"
 
-#define SYMBOL_COUNT     3
+#define SYMBOL_COUNT     8
+#define SHARED_SYMBOLS   3       // the rest are for the daily strategy only
 #define SIGNAL_SECONDS   600     // measured from the bar's opening time
+#define DAILY_SECONDS    14400   // daily bars open at rollover, when entries are blocked
 #define EXIT_RETRY       5       // seconds
 
 class CStrategyRunner
@@ -24,6 +26,7 @@ private:
    bool              m_signalsOnly;
    CMarketData       m_data[SYMBOL_COUNT];
    int               m_maxSpread[SYMBOL_COUNT];
+   bool              m_used[SYMBOL_COUNT];
    bool              m_enabled[STRATEGY_LAST + 1];
 
    // Indexed by symbol, then strategy
@@ -35,8 +38,15 @@ private:
    ulong             m_exit[SYMBOL_COUNT][STRATEGY_LAST + 1];       // ticket being closed
    long              m_nextExit[SYMBOL_COUNT][STRATEGY_LAST + 1];
 
+   long              SignalSeconds(const int k)
+     {
+      return(k == STRATEGY_DAILY ? DAILY_SECONDS : SIGNAL_SECONDS);
+     }
+
    string            Name(const int k)
      {
+      if(k == STRATEGY_DAILY)
+         return("daily");
       if(k == STRATEGY_BREAKOUT)
          return("breakout");
       return(k == STRATEGY_PULLBACK ? "pullback" : "reversion");
@@ -45,7 +55,7 @@ private:
    string            Describe(const int k, const SBarData &d)
      {
       string text = "close " + DoubleToString(d.close1, 5) + ", ATR " + DoubleToString(d.atr1, 5);
-      if(k == STRATEGY_BREAKOUT)
+      if(k == STRATEGY_BREAKOUT || k == STRATEGY_DAILY)
          return(text + ", channel " + DoubleToString(d.channelLow, 5) + " to " + DoubleToString(d.channelHigh, 5));
       if(k == STRATEGY_PULLBACK)
          return(text + ", H4 close " + DoubleToString(d.trendClose, 5) + ", EMA " + DoubleToString(d.trendEma, 5) +
@@ -92,12 +102,12 @@ private:
          return;
 
       ulong ticket = exec.FindPosition(symbol, k);
-      bool late = ((long)TimeCurrent() - bar > SIGNAL_SECONDS);
+      bool late = ((long)TimeCurrent() - bar > SignalSeconds(k));
       bool wantSignal = (isNew && m_enabled[k] && ticket == 0 && !late);
       if(ticket == 0 && !wantSignal)
         {
          if(isNew && m_enabled[k])
-            m_journal.Write("NO_CHECK", symbol, Name(k) + ", bar seen too late");
+            m_journal.Write("NO_CHECK", symbol, Name(k) + ", bar seen too late, or data not ready: " + m_data[s].Problem());
          m_bar[s][k] = bar;
          m_manage[s][k] = false;
          return;
@@ -132,7 +142,7 @@ private:
                               const bool ready, const int s, const int k)
      {
       string symbol = m_data[s].Symbol_();
-      if((long)TimeCurrent() - m_bar[s][k] > SIGNAL_SECONDS)
+      if((long)TimeCurrent() - m_bar[s][k] > SignalSeconds(k))
         {
          m_journal.Write("SKIPPED", symbol, Name(k) + ", signal expired: " + m_wait[s][k]);
          m_signal[s][k] = 0;
@@ -191,6 +201,8 @@ public:
       m_params = params;
       m_signalsOnly = signalsOnly;
       m_journal.Setup(journalFile);
+      for(int u = 0; u < SYMBOL_COUNT; u++)
+         m_used[u] = false;
       for(int k = 0; k <= STRATEGY_LAST; k++)
         {
          m_enabled[k] = false;
@@ -207,10 +219,13 @@ public:
         }
      }
 
-   bool              SetSymbol(const int s, const string symbol, const int maxSpread, const int channelBars)
+   bool              SetSymbol(const int s, const string symbol, const int maxSpread, const int channelBars,
+                               const int dailyBars)
      {
       m_maxSpread[s] = maxSpread;
-      return(maxSpread > 0 && channelBars > 1 && m_data[s].Init(symbol, channelBars));
+      m_used[s] = (maxSpread > 0 && channelBars > 1 && dailyBars > 1 &&
+                   m_data[s].Init(symbol, channelBars, dailyBars));
+      return(m_used[s]);
      }
 
    // A disabled strategy opens nothing, but its open positions are still managed
@@ -225,6 +240,8 @@ public:
       for(int k = 1; k <= STRATEGY_LAST; k++)
          for(int s = 0; s < SYMBOL_COUNT; s++)
            {
+            if(!m_used[s] || (s >= SHARED_SYMBOLS && k != STRATEGY_DAILY))
+               continue;
             OnBar(exec, s, k);
             if(m_exit[s][k] != 0)
                RetryExit(exec, s, k);

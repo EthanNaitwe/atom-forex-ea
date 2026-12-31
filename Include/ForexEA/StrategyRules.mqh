@@ -11,7 +11,8 @@
 #define STRATEGY_BREAKOUT  1
 #define STRATEGY_PULLBACK  2
 #define STRATEGY_REVERSION 3
-#define STRATEGY_LAST      3
+#define STRATEGY_DAILY     4
+#define STRATEGY_LAST      4
 
 struct SBarData
   {
@@ -41,19 +42,20 @@ struct SStrategyParams
    double            reversionStopAtr;
    double            reversionMaxAdx;
    int               reversionMaxBars;
+   double            dailyStopAtr;
   };
 
 bool ParamsValid(const SStrategyParams &p)
   {
    return(p.breakoutStopAtr > 0.0 && p.pullbackStopAtr > 0.0 && p.reversionStopAtr > 0.0 &&
           p.pullbackRsi > 0.0 && p.pullbackRsi < 50.0 && p.pullbackTargetR > 0.0 &&
-          p.reversionMaxAdx > 0.0 && p.reversionMaxBars > 0);
+          p.reversionMaxAdx > 0.0 && p.reversionMaxBars > 0 && p.dailyStopAtr > 0.0);
   }
 
 // Returns +1 to buy, -1 to sell, 0 for nothing
 int EntrySignal(const int strategy, const SBarData &d, const SStrategyParams &p)
   {
-   if(strategy == STRATEGY_BREAKOUT)
+   if(strategy == STRATEGY_BREAKOUT || strategy == STRATEGY_DAILY)
      {
       if(d.close1 > d.channelHigh)
          return(1);
@@ -84,6 +86,8 @@ double StopDistance(const int strategy, const SBarData &d, const SStrategyParams
       return(d.atr1 * p.breakoutStopAtr);
    if(strategy == STRATEGY_PULLBACK)
       return(d.atr1 * p.pullbackStopAtr);
+   if(strategy == STRATEGY_DAILY)
+      return(d.atr1 * p.dailyStopAtr);
    return(d.atr1 * p.reversionStopAtr);
   }
 
@@ -106,9 +110,9 @@ bool ExitSignal(const int strategy, const bool isBuy, const int barsHeld,
 // New trailing stop, or 0 if the strategy does not trail
 double TrailingStop(const int strategy, const bool isBuy, const SBarData &d, const SStrategyParams &p)
   {
-   if(strategy != STRATEGY_BREAKOUT)
+   if(strategy != STRATEGY_BREAKOUT && strategy != STRATEGY_DAILY)
       return(0.0);
-   double distance = d.atr1 * p.breakoutStopAtr;
+   double distance = StopDistance(strategy, d, p);
    return(isBuy ? d.close1 - distance : d.close1 + distance);
   }
 
