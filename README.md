@@ -2,7 +2,9 @@
 
 MT5 Expert Advisor with strict loss limits. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the design and status.
 
-**It has no strategy yet.** It enforces the risk limits and closes its own positions when one is hit. The only way to open a trade is the demo-only test command below. It has not been tested against a real MT5 terminal.
+**It only logs signals by default.** It has four strategies, entry filters and strict risk limits, but **all four lost money after costs in walk-forward backtests** (see phases 3 and 3b in the plan). Do not trade them with real money.
+
+Attach it to **one** chart. It handles EURUSD, GBPUSD and USDJPY itself. If your broker adds a suffix, such as `EURUSD.m`, change the symbol inputs.
 
 ## Install
 
@@ -15,11 +17,11 @@ New-Item -ItemType Junction -Path "$data\MQL5\Experts\atom-forex-ea" -Target $re
 New-Item -ItemType Junction -Path "$data\MQL5\Scripts\atom-forex-ea" -Target $repo
 ```
 
-Then compile `Experts/ForexEA.mq5` and `Scripts/Tests/TestRiskMath.mq5` in MetaEditor (F7).
+Then compile these in MetaEditor (F7): `Experts/ForexEA.mq5`, `Scripts/Tests/TestRiskMath.mq5`, `Scripts/Tests/TestStrategy.mq5` and `Scripts/Tools/ExportNews.mq5`.
 
 ## Tests
 
-In MT5: run `Scripts/Tests/TestRiskMath` on any chart and read the Experts tab.
+In MT5: run `Scripts/Tests/TestRiskMath` and `TestStrategy` on any chart and read the Experts tab.
 
 On the PC, with any C++17 compiler (example uses `pip install ziglang`):
 
@@ -27,9 +29,37 @@ On the PC, with any C++17 compiler (example uses `pip install ziglang`):
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/risk_math.cpp -o risk_math.exe
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/risk_manager.cpp -o risk_manager.exe
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/execution.cpp -o execution.exe
+python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/strategy.cpp -o strategy.exe
+python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/runner.cpp -o runner.exe
+python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/report.cpp -o report.exe
+python tools/backtest/test_backtest.py
 ```
 
 The PC tests check logic against a fake account. They do not replace compiling in MetaEditor or testing on demo.
+
+## Signals and trading
+
+Every signal, skipped entry and exit is written to `MQL5/Files/ForexEA_journal_<account>.csv` with its reason and indicator values. To let the EA trade, set `InpSignalsOnly` to `false`. Do this on demo or in the Strategy Tester only, until the gates in the plan have passed.
+
+## News
+
+Live, the EA refreshes MT5's economic calendar itself. The Strategy Tester cannot read the calendar, so run `Scripts/Tools/ExportNews` once before backtesting. MT5 gives past calendar dates with today's clock offset, so the script corrects for clock changes. It then checks that US payrolls line up with price jumps and writes no file if they do not. If that happens, change its `InpClock` input: many brokers follow US clock changes, MetaQuotes-Demo follows European ones.
+
+If news data is missing, entries are blocked.
+
+## Backtesting
+
+Needs Python 3 and MT5 logged in to a hedging account. **Close MT5 first**: the runner starts it, runs the test and lets it shut down. Tests place no orders on the account.
+
+```
+python tools/backtest/run_mt5.py news        # once: export news history
+python tools/backtest/run_mt5.py unit        # unit tests inside MT5
+python tools/backtest/run_mt5.py smoke       # one short run
+python tools/backtest/run_mt5.py grid A      # then B and C
+python tools/backtest/analyse.py walkforward <label printed by the run>
+```
+
+`final` and `holdout` runs, and all options, are described at the top of `run_mt5.py`. Every run is logged in `results/runs.csv`. The holdout (2024-2026) can be opened once only, so do not use those years in the Strategy Tester by hand.
 
 ## Test trades (demo accounts only)
 

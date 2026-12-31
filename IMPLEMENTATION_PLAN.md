@@ -1,6 +1,6 @@
 # Forex EA: Implementation Plan
 
-Status: **phase 1 in progress; risk and order code written, not yet compiled in MT5** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
+Status: **phase 1 and 2 code compiles in MT5 but has not been run there; no gate passed yet** · Created 2026-12-29 · Tick items and record decisions here as work proceeds.
 
 ## 1. Goal
 
@@ -93,9 +93,11 @@ atom-forex-ea/
   Experts/ForexEA.mq5            wiring and event handlers only
   Include/ForexEA/
     Config.mqh                   inputs and validation
-    Strategy.mqh                 common interface
-    strategies/                  Breakout, Pullback, Reversion
-    Filters.mqh                  spread, news, session, weekend
+    StrategyRules.mqh            entry and exit rules for A, B and C
+    StrategyRunner.mqh           bars to signals to orders
+    MarketData.mqh               closed bars and MT5 indicators
+    Filters.mqh                  spread, session, weekend, stale quotes
+    News.mqh, NewsExport.mqh     news filter and calendar export
     RiskManager.mqh              sizing, exposure, limits, halt
     Execution.mqh                orders, retries, reconciliation
     State.mqh                    saved state
@@ -103,6 +105,7 @@ atom-forex-ea/
     Alerts.mqh                   phone notifications
     Tests/                       unit test code
   Scripts/Tests/                 runs the unit tests inside MT5
+  Scripts/Tools/ExportNews.mq5   news history for backtests
   tools/host_tests/              runs tests on the PC with a fake account
   tools/                         Python: Monte Carlo, reports
   presets/                       .set files per environment
@@ -125,7 +128,7 @@ A phase starts only when the previous gate has passed.
 
 ### Phase 0: Setup
 - [ ] Choose a broker and open a **demo** account
-- [ ] Install MT5 (not found on this PC on 2026-12-29)
+- [x] Install MT5 (2026-12-29)
 - [ ] Record contract specs, spreads, commission and swap for each symbol
 - [x] Initialise the git repo; keep credentials out of it
 - [ ] Download tick history and check for gaps
@@ -138,7 +141,8 @@ A phase starts only when the previous gate has passed.
 - [x] Daily, weekly and total limits, plus the emergency stop
 - [x] Order execution, retries and restart recovery (pass on the PC against a fake broker)
 - [x] Unit tests for sizing, rounding, limits, day rollover and deposits (pass on the PC)
-- [ ] Compile in MetaEditor and run the unit tests inside MT5
+- [x] Compile in MetaEditor (2026-12-29: 0 errors, 0 warnings)
+- [ ] Run `TestRiskMath` inside MT5
 - [ ] Forced tests on demo: each limit, a restart mid-trade, a dropped connection
 
 Decisions made while building:
@@ -160,19 +164,92 @@ Decisions made while building:
 **Gate:** all tests pass. On demo, forced tests of each limit, a mid-trade restart and a dropped connection leave no unprotected, duplicate or orphaned position.
 
 ### Phase 2: Filters and strategies
-- [ ] Spread, session, weekend and stale-data filters
-- [ ] News filter, with exported history for testing
-- [ ] Strategies A, B and C
-- [ ] Log the reason for every entry and rejection
+- [x] Spread, session, weekend and stale-data filters
+- [x] News filter, with exported history for testing
+- [x] Strategies A, B and C
+- [x] Log the reason for every entry and rejection
+- [x] Compile in MetaEditor (2026-12-29: 0 errors, 0 warnings)
+- [x] Run `TestStrategy` inside MT5 (36 checks, 0 failed)
+- [x] Export news history and check its clock against prices (payrolls match on 89 of 108 days)
+- [ ] Run in signals-only mode and compare 20 signals per strategy with the chart
+
+Written before the phase 1 gate passed. That gate still comes first.
+
+Decisions made while building:
+
+- Signals-only mode is the default.
+- Indicators are MT5's built-in ones, so signals can be checked against a chart. MT5's ATR is a simple average, not Wilder's.
+- A: any close beyond the previous 20 bars. The stop trails 2 ATR behind each H4 close.
+- B: RSI(14) crosses back above 40 in an uptrend, or below 60 in a downtrend. It exits when H4 closes across the 200 EMA.
+- C: the previous bar closes outside the 20-period, 2-deviation band, and the latest closes back inside with ADX(14) below 20. It exits at the middle band or after 24 bars.
+- A signal lasts 10 minutes from the bar's opening, so a brief wide spread does not lose it. After that it is dropped, because the price it was based on is gone.
+- Signals at midnight server time always expire, because rollover blocks entries until 00:30. This removes one in six H4 bars for A. Phase 3 should test how much that matters.
+- Missing or damaged news data blocks entries.
+- Each strategy uses its own magic number (base + 1, 2 or 3), so a restarted EA knows which rules manage a position.
+- The base magic and the next 9 numbers belong to this EA.
 
 **Gate:** 20 sampled signals per strategy match a manual chart check.
 
 ### Phase 3: Backtesting and selection
-- [ ] Run the protocol in section 7
-- [ ] Record every run, including failures
+- [x] Trade-by-trade report from the Strategy Tester (`TestReport.mqh`)
+- [x] Command-line runner, cost model, walk-forward, Monte Carlo (`tools/backtest`)
+- [x] Export news history, run the unit tests in MT5, smoke test on 2022
+- [x] Grid runs for A, B and C on 2015-2023
+- [ ] Final settings with real limits, on real ticks where available, and each parameter moved 20%
+- [ ] Holdout, once
+- [x] Record every run, including failures (`results/runs.csv`)
 - [ ] Choose one strategy or a combination
 
+Status (2026-12-30): **none of the three strategies passed. The gate is not met**, so the plan returns to strategy design or stops. The holdout is unopened.
+
+Walk-forward, 2018-2023, after costs:
+
+| | A. Breakout | B. Pullback | C. Reversion | Needed |
+|---|---|---|---|---|
+| Trades | 1,008 | 1,002 | 1,380 | 200 |
+| Profit factor | 0.97 | 0.86 | 0.83 | 1.2 |
+| Max drawdown | 28% | 47% | 40% | 7% |
+| Settings above 1.0, all of 2015-2023 | 5 of 20 | 0 of 48 | 0 of 36 | |
+
+B is flattered: 32 of its 48 settings lost 50% and stopped trading early, which counts later years as no loss.
+
+Faults found by running in MT5, all fixed: indicators in the tester update only when read, so the EA never traded; calendar times ignore past clock changes, so summer news was an hour out (MetaQuotes-Demo follows European changes); parallel agents could not share the news file.
+
+Decisions, fixed before any result was seen (`tools/backtest/protocol.py`):
+
+- Each strategy is tested alone: 20 settings for A, 48 for B, 36 for C.
+- Each setting runs once over 2015-2023. Walk-forward then picks settings from the recorded trades: 3 years to choose, the next year to test, 2018 to 2023.
+- The chosen setting has the best median profit factor across itself and its neighbours, with at least 60 trades in the 3 years.
+- Costs: the tester's spread and swap, $7 per lot commission, and 0.4 pips slippage per round trip. The stress test multiplies spread and slippage by 1.5.
+- Grid runs use 1-minute prices, with the 5% throttle and 8% halt moved out of reach. Final runs use the real limits.
+- The holdout can be opened once; the runner refuses a second time.
+
+Known limits: the tester applies today's swap rates to all past years. Added costs are taken off after the run, so the EA's own loss limits do not see them during it. A trade held over New Year counts in its entry year, but its daily equity counts in the year it happens.
+
 **Gate:** all section 7 criteria are met. If none pass, return to strategy design or stop.
+
+### Phase 3b: Daily trend strategy (D)
+A new idea, not a retuned A, B or C. Design fixed on 2026-12-30, before any result:
+
+- Enter when a daily candle closes beyond the high or low of the last N days (20 to 100). The stop trails K daily ATRs (2 to 5) behind each close and is never loosened. No target. 20 settings.
+- EURUSD, GBPUSD, USDJPY, AUDUSD, NZDUSD, USDCAD, USDCHF and gold.
+- Daily candles open at rollover, when entries are blocked, so its signals last 4 hours instead of 10 minutes.
+- 0.25% risk per trade, so more trends fit within the same 1.5% open and 1% net USD limits.
+- 2010 to 2023, walk-forward from 2013: a slow strategy needs more years for 200 trades. 2024-2026 stays locked.
+- News filter off: the calendar starts in 2015, and entries are overnight.
+- Tested on $100,000 so that lot rounding does not hide the result. The account size it needs is worked out separately.
+- Pass marks in section 7 are unchanged. If it fails, it is not retuned.
+
+- [x] Strategy, tests and setup
+- [x] Grid run and walk-forward
+
+**Result (2026-12-31): did not pass.** Walk-forward 2013-2023, after costs: 430 trades, profit factor 0.92 (needs 1.2), max drawdown 12.1% (limit 7%), Monte Carlo 95th percentile 18.5% (limit 10%). None of the 20 settings made money over 2010-2023.
+
+- Overnight swap is the largest cost. The tester applies today's rates to every year, which may be too harsh, but with no swap at all the best setting reaches only 1.11 and the median 1.00.
+- EURUSD, USDJPY and gold were above 1.0 across all settings; the other five were not. Choosing those three now would be picking winners after the fact.
+- At 0.25% risk, one minimum lot needs about $8,000 to $14,000 on the currency pairs and $33,000 on gold.
+- AUDUSD and NZDUSD hardly traded in 2010-2012, because spreads were above the limit.
+- The holdout is still unopened.
 
 ### Phase 4: Demo
 - [ ] Deploy to a VPS close to the broker's servers

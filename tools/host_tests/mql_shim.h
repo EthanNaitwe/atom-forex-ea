@@ -29,8 +29,9 @@ inline bool g_quiet = false;
 inline void Print(const string &s) { if (!g_quiet) printf("%s\n", s.c_str()); }
 
 // ---- fake account ----
-struct FakeDeal { long ticket, type, time; double profit; string symbol = ""; long magic = 0, entry = 0; };
-struct FakePos { string symbol; long type; double volume, open, sl, current; long magic = 0; ulong ticket = 0; double tp = 0; };
+struct FakeDeal { long ticket, type, time; double profit; string symbol = ""; long magic = 0, entry = 0; ulong position = 0; double volume = 0, price = 0; };
+struct FakePos { string symbol; long type; double volume, open, sl, current; long magic = 0; ulong ticket = 0; double tp = 0; long time = 0; };
+struct FakeBar { long time; double high, low, close; };
 // What the fake broker does with the next order: reply code, whether it really
 // executes, and whether the new position is visible straight away
 struct FakeReply { uint code = 10009; bool executes = true, visible = true; };
@@ -53,20 +54,28 @@ struct FakeMt5 {
   std::vector<std::pair<string, long>> orders;
   ulong nextTicket = 100;
   int sends = 0;
+  std::map<string, std::vector<string>> csv;        // tokens of readable CSV files
+  std::map<string, std::vector<FakeBar>> bars;      // "EURUSD/16385", newest first
+  std::map<string, std::vector<double>> indicators; // "EURUSD/rsi/0", by shift
+  std::vector<string> handles, details;
+  bool indicatorsReady = true, lazy = false;
+  std::map<int, bool> wasRead;
+  long quoteAge = 0;
 };
 inline FakeMt5 mt;
 
 enum { ACCOUNT_TRADE_ALLOWED = 50, ACCOUNT_TRADE_EXPERT, ACCOUNT_LOGIN, ACCOUNT_MARGIN_MODE, ACCOUNT_SERVER, ACCOUNT_BALANCE, ACCOUNT_CREDIT, ACCOUNT_EQUITY };
 enum { ACCOUNT_MARGIN_MODE_RETAIL_HEDGING = 2 };
+enum { MQL_OPTIMIZATION = 90 };
 enum { MQL_TESTER, TERMINAL_CONNECTED, MQL_TRADE_ALLOWED, TERMINAL_TRADE_ALLOWED };
-enum { DEAL_TYPE, DEAL_TIME, DEAL_PROFIT, DEAL_SWAP, DEAL_COMMISSION, DEAL_FEE, DEAL_SYMBOL, DEAL_MAGIC, DEAL_ENTRY };
+enum { DEAL_TYPE, DEAL_TIME, DEAL_PROFIT, DEAL_SWAP, DEAL_COMMISSION, DEAL_FEE, DEAL_SYMBOL, DEAL_MAGIC, DEAL_ENTRY, DEAL_POSITION_ID, DEAL_VOLUME, DEAL_PRICE };
 enum { DEAL_ENTRY_IN, DEAL_ENTRY_OUT };
 enum { DEAL_TYPE_BUY, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT, DEAL_TYPE_CHARGE, DEAL_TYPE_CORRECTION, DEAL_TYPE_BONUS };
-enum { POSITION_SYMBOL, POSITION_SL, POSITION_TYPE, POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_PRICE_CURRENT, POSITION_MAGIC, POSITION_TP };
+enum { POSITION_SYMBOL, POSITION_SL, POSITION_TYPE, POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_PRICE_CURRENT, POSITION_MAGIC, POSITION_TP, POSITION_TIME };
 enum { POSITION_TYPE_BUY, POSITION_TYPE_SELL };
 enum { ORDER_TYPE_BUY, ORDER_TYPE_SELL };
 enum { SYMBOL_CURRENCY_BASE, SYMBOL_CURRENCY_PROFIT, SYMBOL_VOLUME_MIN, SYMBOL_VOLUME_MAX, SYMBOL_VOLUME_STEP, SYMBOL_POINT, SYMBOL_TRADE_TICK_SIZE };
-enum { FILE_READ = 1, FILE_WRITE = 2, FILE_BIN = 4, FILE_CSV = 8, FILE_ANSI = 32 };
+enum { FILE_READ = 1, FILE_WRITE = 2, FILE_BIN = 4, FILE_CSV = 8, FILE_TXT = 16, FILE_ANSI = 32, FILE_SHARE_READ = 128, FILE_COMMON = 4096 };
 enum { TIME_DATE = 1, TIME_SECONDS = 4 };
 #define INVALID_HANDLE (-1)
 #undef SEEK_END
@@ -75,7 +84,7 @@ enum { TIME_DATE = 1, TIME_SECONDS = 4 };
 inline long AccountInfoInteger(int p) { return p == ACCOUNT_LOGIN ? mt.login : p == ACCOUNT_MARGIN_MODE ? mt.marginMode : 1; }
 inline double AccountInfoDouble(int p) { return p == ACCOUNT_BALANCE ? mt.balance : p == ACCOUNT_CREDIT ? mt.credit : mt.equity; }
 inline string AccountInfoString(int) { return "Fake-Demo"; }
-inline long MQLInfoInteger(int p) { return p == MQL_TESTER ? mt.tester : 1; }
+inline long MQLInfoInteger(int p) { return p == MQL_TESTER ? mt.tester : p == MQL_OPTIMIZATION ? 0 : 1; }
 inline long TerminalInfoInteger(int p) { return p == TERMINAL_CONNECTED ? mt.connected : mt.tradeAllowed; }
 inline datetime TimeCurrent() { return mt.now; }
 inline string TimeToString(datetime t, int) { return std::to_string(t); }
@@ -86,9 +95,9 @@ inline bool HistorySelect(datetime, datetime) { return true; }
 inline int HistoryDealsTotal() { return (int)mt.deals.size(); }
 inline ulong HistoryDealGetTicket(int i) { return mt.deals[i].ticket; }
 inline const FakeDeal &DealBy(ulong t) { for (auto &d : mt.deals) if ((ulong)d.ticket == t) return d; abort(); }
-inline long HistoryDealGetInteger(ulong t, int p) { const FakeDeal &d = DealBy(t); return p == DEAL_TYPE ? d.type : p == DEAL_TIME ? d.time : p == DEAL_MAGIC ? d.magic : d.entry; }
+inline long HistoryDealGetInteger(ulong t, int p) { const FakeDeal &d = DealBy(t); return p == DEAL_TYPE ? d.type : p == DEAL_TIME ? d.time : p == DEAL_MAGIC ? d.magic : p == DEAL_POSITION_ID ? (long)d.position : d.entry; }
 inline string HistoryDealGetString(ulong t, int) { return DealBy(t).symbol; }
-inline double HistoryDealGetDouble(ulong t, int p) { return p == DEAL_PROFIT ? DealBy(t).profit : 0.0; }
+inline double HistoryDealGetDouble(ulong t, int p) { return p == DEAL_PROFIT ? DealBy(t).profit : p == DEAL_VOLUME ? DealBy(t).volume : p == DEAL_PRICE ? DealBy(t).price : 0.0; }
 
 inline int PositionsTotal() { return (int)mt.positions.size(); }
 inline ulong PositionGetTicket(int i) { mt.selected = i; return mt.positions[i].ticket ? mt.positions[i].ticket : i + 1; }
@@ -97,7 +106,7 @@ inline bool PositionSelectByTicket(ulong t) {
   return false;
 }
 inline string PositionGetString(int) { return mt.positions[mt.selected].symbol; }
-inline long PositionGetInteger(int p) { return p == POSITION_MAGIC ? mt.positions[mt.selected].magic : mt.positions[mt.selected].type; }
+inline long PositionGetInteger(int p) { return p == POSITION_TIME ? mt.positions[mt.selected].time : p == POSITION_MAGIC ? mt.positions[mt.selected].magic : mt.positions[mt.selected].type; }
 inline double PositionGetDouble(int p) {
   const FakePos &x = mt.positions[mt.selected];
   return p == POSITION_SL ? x.sl : p == POSITION_TP ? x.tp : p == POSITION_VOLUME ? x.volume : p == POSITION_PRICE_OPEN ? x.open : x.current;
@@ -111,15 +120,23 @@ inline bool OrderCalcProfit(int type, const string &s, double vol, double open, 
 }
 
 inline std::vector<string> g_handles;
+inline size_t g_csvPos = 0;
+inline string FileReadString(int h) { auto &v = mt.csv[g_handles[h]]; return g_csvPos < v.size() ? v[g_csvPos++] : ""; }
+inline bool FileIsEnding(int h) { return g_csvPos >= mt.csv[g_handles[h]].size(); }
+inline long StringToInteger(const string &s) { return strtoll(s.c_str(), nullptr, 10); }
+inline int StringLen(const string &s) { return (int)s.size(); }
 inline bool FileIsExist(const string &n) { return mt.files.count(n) > 0; }
 inline int FileOpen(const string &n, int flags, char = ',') {
+  if (!(flags & FILE_WRITE) && mt.csv.count(n)) { g_handles.push_back(n); g_csvPos = 0; return (int)g_handles.size() - 1; }
   if (!(flags & FILE_WRITE) && !FileIsExist(n)) return INVALID_HANDLE;
   if ((flags & FILE_WRITE) && !(flags & FILE_READ)) mt.files[n].clear();
   g_handles.push_back(n);
   return (int)g_handles.size() - 1;
 }
 inline void FileClose(int) {}
+inline int GetLastError() { return 0; }
 inline void FileFlush(int) {}
+inline void FileWriteString(int h, const string &s) { auto &f = mt.files[g_handles[h]]; f.insert(f.end(), s.begin(), s.end()); }
 inline void FileSeek(int, long, int) {}
 template <class T> uint FileWriteStruct(int h, const T &v) {
   const char *p = (const char *)&v;
@@ -132,7 +149,10 @@ template <class T> uint FileReadStruct(int h, T &v) {
   memcpy((void *)&v, f.data(), n);
   return (uint)n;
 }
-inline void FileWrite(int, const string &, const string &type, const string &, const string &) { mt.journal.push_back(type); }
+inline void FileWrite(int, const string &, const string &type, const string &symbol, const string &detail) {
+  mt.journal.push_back(type);
+  mt.details.push_back(type + " " + symbol + " " + detail);
+}
 
 // ---- fake broker ----
 inline double MathRound(double v) { return std::round(v); }
@@ -153,7 +173,7 @@ enum : uint {
   TRADE_RETCODE_CLIENT_DISABLES_AT = 10027, TRADE_RETCODE_INVALID_FILL = 10030, TRADE_RETCODE_CONNECTION = 10031,
   TRADE_RETCODE_LIMIT_VOLUME = 10034, TRADE_RETCODE_POSITION_CLOSED = 10036
 };
-struct MqlTick { double bid = 0, ask = 0; };
+struct MqlTick { double bid = 0, ask = 0; long time = 0; };
 struct MqlTradeRequest {
   int action = 0, type = 0, type_filling = 0;
   ulong magic = 0, position = 0, deviation = 0;
@@ -164,7 +184,7 @@ struct MqlTradeResult { uint retcode = 0; };
 struct MqlTradeCheckResult { uint retcode = 0; };
 inline void ZeroMemory(MqlTradeRequest &r) { r = MqlTradeRequest(); }
 
-inline bool SymbolInfoTick(const string &, MqlTick &t) { t.bid = mt.bid; t.ask = mt.ask; return true; }
+inline bool SymbolInfoTick(const string &, MqlTick &t) { t.bid = mt.bid; t.ask = mt.ask; t.time = mt.now - mt.quoteAge; return true; }
 inline long SymbolInfoInteger(const string &, int p) {
   return p == SYMBOL_FILLING_MODE ? mt.fillingModes : p == SYMBOL_DIGITS ? 5
        : p == SYMBOL_TRADE_STOPS_LEVEL ? (long)mt.stopsLevel : (long)SYMBOL_TRADE_MODE_FULL;
@@ -191,7 +211,7 @@ inline bool OrderSend(const MqlTradeRequest &q, MqlTradeResult &r) {
         if (p.ticket != q.position) continue;
         double profit = 0;
         OrderCalcProfit((int)p.type, p.symbol, p.volume, p.open, q.price, profit);
-        mt.deals.push_back({id, DEAL_TYPE_SELL, mt.now, profit, p.symbol, p.magic, DEAL_ENTRY_OUT});
+        mt.deals.push_back({id, DEAL_TYPE_SELL, mt.now, profit, p.symbol, p.magic, DEAL_ENTRY_OUT, p.ticket, p.volume, q.price});
         mt.balance += profit;
         mt.positions.erase(mt.positions.begin() + i);
         found = true;
@@ -199,10 +219,50 @@ inline bool OrderSend(const MqlTradeRequest &q, MqlTradeResult &r) {
       }
       if (!found) r.retcode = TRADE_RETCODE_POSITION_CLOSED;
     } else {
-      FakePos p{q.symbol, q.type, q.volume, q.price, q.sl, q.price, (long)q.magic, ++mt.nextTicket, q.tp};
-      mt.deals.push_back({id, q.type, mt.now, 0.0, q.symbol, (long)q.magic, DEAL_ENTRY_IN});
+      FakePos p{q.symbol, q.type, q.volume, q.price, q.sl, q.price, (long)q.magic, ++mt.nextTicket, q.tp, mt.now};
+      mt.deals.push_back({id, q.type, mt.now, 0.0, q.symbol, (long)q.magic, DEAL_ENTRY_IN, p.ticket, q.volume, q.price});
       (reply.visible ? mt.positions : mt.hidden).push_back(p);
     }
   }
   return r.retcode == TRADE_RETCODE_DONE || r.retcode == TRADE_RETCODE_PLACED;
+}
+
+// ---- fake bars and indicators ----
+typedef int ENUM_TIMEFRAMES;
+enum { PERIOD_H1 = 16385, PERIOD_H4 = 16388, PERIOD_D1 = 16408 };
+enum { MODE_EMA = 1, PRICE_CLOSE = 1, MODE_LOW = 1, MODE_HIGH = 2 };
+#define EMPTY_VALUE 1.7976931348623157e308
+inline std::vector<FakeBar> &BarsOf(const string &s, int tf) { return mt.bars[s + "/" + std::to_string(tf)]; }
+inline int PeriodSeconds(int tf) { return tf == PERIOD_D1 ? 86400 : tf == PERIOD_H4 ? 14400 : 3600; }
+inline datetime TimeTradeServer() { return mt.now; }
+inline bool SymbolSelect(const string &s, bool) { return s != "MISSING"; }
+inline int Bars(const string &s, int tf) { return (int)BarsOf(s, tf).size(); }
+inline bool HasBar(const string &s, int tf, int i) { return i >= 0 && i < Bars(s, tf); }
+inline datetime iTime(const string &s, int tf, int i) { return HasBar(s, tf, i) ? BarsOf(s, tf)[i].time : 0; }
+inline double iClose(const string &s, int tf, int i) { return HasBar(s, tf, i) ? BarsOf(s, tf)[i].close : 0; }
+inline double iHigh(const string &s, int tf, int i) { return HasBar(s, tf, i) ? BarsOf(s, tf)[i].high : 0; }
+inline double iLow(const string &s, int tf, int i) { return HasBar(s, tf, i) ? BarsOf(s, tf)[i].low : 0; }
+inline int iBarShift(const string &s, int tf, datetime t, bool) {
+  for (int i = 0; i < Bars(s, tf); i++) if (BarsOf(s, tf)[i].time <= t) return i;
+  return -1;
+}
+inline int iHighest(const string &s, int tf, int, int n, int from) {
+  int best = from; for (int i = from; i < from + n; i++) if (iHigh(s, tf, i) > iHigh(s, tf, best)) best = i; return best;
+}
+inline int iLowest(const string &s, int tf, int, int n, int from) {
+  int best = from; for (int i = from; i < from + n; i++) if (HasBar(s, tf, i) && iLow(s, tf, i) < iLow(s, tf, best)) best = i; return best;
+}
+inline int NewHandle(const string &k) { mt.handles.push_back(k); return (int)mt.handles.size() - 1; }
+inline int iATR(const string &s, int tf, int) { return NewHandle(s + (tf == PERIOD_D1 ? "/atrd" : tf == PERIOD_H4 ? "/atr4" : "/atr1")); }
+inline int iMA(const string &s, int, int, int, int, int) { return NewHandle(s + "/ema"); }
+inline int iRSI(const string &s, int, int, int) { return NewHandle(s + "/rsi"); }
+inline int iBands(const string &s, int, int, int, double, int) { return NewHandle(s + "/bands"); }
+inline int iADX(const string &s, int, int) { return NewHandle(s + "/adx"); }
+inline int BarsCalculated(int h) { return mt.indicatorsReady && (!mt.lazy || mt.wasRead[h]) ? 1000000 : 0; }
+inline int CopyBuffer(int h, int buffer, int shift, int, double *out) {
+  mt.wasRead[h] = true;
+  auto &v = mt.indicators[mt.handles[h] + "/" + std::to_string(buffer)];
+  if (shift < 0 || shift >= (int)v.size()) return -1;
+  out[0] = v[shift];
+  return 1;
 }

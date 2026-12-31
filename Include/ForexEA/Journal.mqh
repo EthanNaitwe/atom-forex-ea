@@ -17,6 +17,8 @@ public:
 
    void              Write(const string type, const string symbol, const string detail)
      {
+      if(MQLInfoInteger(MQL_OPTIMIZATION) != 0)
+         return;                       // hundreds of test runs: no journal
       Print(type + " " + symbol + " " + detail);
       int h = FileOpen(m_file, FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI, ',');
       if(h == INVALID_HANDLE)

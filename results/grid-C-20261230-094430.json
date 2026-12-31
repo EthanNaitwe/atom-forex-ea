@@ -1,0 +1,123 @@
+{
+  "label": "grid-C-20261230-094430",
+  "strategy": "C",
+  "folds": [
+    {
+      "year": 2018,
+      "setting": {
+        "InpReversionMaxAdx": 25.0,
+        "InpReversionStopAtr": 2.0,
+        "InpReversionMaxBars": 24.0
+      },
+      "train_pf": 0.9172353737072187,
+      "test_pf": 0.9953829787964791,
+      "trades": 215,
+      "total_pct": -0.16548645460417538
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "InpReversionMaxAdx": 25.0,
+        "InpReversionStopAtr": 2.0,
+        "InpReversionMaxBars": 24.0
+      },
+      "train_pf": 0.8946862166015614,
+      "test_pf": 0.8019979479789522,
+      "trades": 252,
+      "total_pct": -8.758883900873641
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "InpReversionMaxAdx": 20.0,
+        "InpReversionStopAtr": 2.0,
+        "InpReversionMaxBars": 36.0
+      },
+      "train_pf": 0.8674573613536873,
+      "test_pf": 0.6911485887545664,
+      "trades": 87,
+      "total_pct": -5.052865146963288
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "InpReversionMaxAdx": 20.0,
+        "InpReversionStopAtr": 1.0,
+        "InpReversionMaxBars": 36.0
+      },
+      "train_pf": 0.8977941719961212,
+      "test_pf": 0.5183793695681821,
+      "trades": 84,
+      "total_pct": -13.274408493324557
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "InpReversionMaxAdx": 30.0,
+        "InpReversionStopAtr": 1.5,
+        "InpReversionMaxBars": 12.0
+      },
+      "train_pf": 0.9211359095986626,
+      "test_pf": 0.9083516047285023,
+      "trades": 358,
+      "total_pct": -6.7640028508523615
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "InpReversionMaxAdx": 30.0,
+        "InpReversionStopAtr": 2.0,
+        "InpReversionMaxBars": 12.0
+      },
+      "train_pf": 0.9396559752169964,
+      "test_pf": 0.8386864966764098,
+      "trades": 384,
+      "total_pct": -11.506454856267286
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 1380,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.831,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 40.19,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 52.39,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -55.62,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -45.36,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "InpReversionMaxAdx": 30.0,
+    "InpReversionStopAtr": 2.0,
+    "InpReversionMaxBars": 36.0
+  }
+}
