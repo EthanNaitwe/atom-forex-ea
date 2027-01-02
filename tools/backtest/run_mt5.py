@@ -30,8 +30,8 @@ REPO = Path(__file__).resolve().parents[2]
 TERMINAL = Path(r"C:\Program Files\MetaTrader 5\terminal64.exe")
 RUNS = REPO / "results" / "runs.csv"
 NEWS = COMMON.parent / "ForexEA_news_history.csv"
-MARKETS = 7                  # in ExportBars.mq5
-EXPORT_FROM = {5: date(2018, 1, 1)}     # US500 has only daily bars before mid-2017, which stalls the tester
+MARKETS = 8                  # in ExportBars.mq5
+EXPORT_FROM = {5: date(2018, 1, 1), 7: date(2018, 1, 1)}     # indices have only daily bars before, which stalls the tester
 
 
 def data_folder():

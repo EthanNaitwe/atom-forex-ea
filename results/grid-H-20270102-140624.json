@@ -1,0 +1,116 @@
+{
+  "label": "grid-H-20270102-140624",
+  "strategy": "H",
+  "folds": [
+    {
+      "year": 2018,
+      "setting": {
+        "min_stop": 0.2,
+        "exit": 3.0
+      },
+      "train_pf": 0.7550239837499239,
+      "test_pf": 0.9096753270211014,
+      "trades": 227,
+      "total_pct": -8.268785826259142
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "min_stop": 0.2,
+        "exit": 3.0
+      },
+      "train_pf": 0.8278763690327002,
+      "test_pf": 0.5352243553810286,
+      "trades": 106,
+      "total_pct": -21.757793750035948
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "min_stop": 0.1,
+        "exit": 3.0
+      },
+      "train_pf": 0.8333867161463636,
+      "test_pf": 1.0126698902718043,
+      "trades": 154,
+      "total_pct": 0.7906984515982414
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "min_stop": 0.2,
+        "exit": 3.0
+      },
+      "train_pf": 0.8288869371147258,
+      "test_pf": 0.7345947602721035,
+      "trades": 187,
+      "total_pct": -21.248826309755053
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "min_stop": 0.1,
+        "exit": 3.0
+      },
+      "train_pf": 0.7757982273330198,
+      "test_pf": 0.9331866504602977,
+      "trades": 213,
+      "total_pct": -6.138179912553034
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "min_stop": 0.1,
+        "exit": 3.0
+      },
+      "train_pf": 0.8762955495878921,
+      "test_pf": 0.8065858957457301,
+      "trades": 165,
+      "total_pct": -13.456382601487075
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 1052,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.842,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 59.81,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 73.45,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -98.23,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -70.87,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "min_stop": 0.1,
+    "exit": 3.0
+  }
+}

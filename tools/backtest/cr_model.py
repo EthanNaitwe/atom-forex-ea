@@ -26,6 +26,7 @@ Market = namedtuple("Market", "point min_spread commission news usd")
 MARKETS = {
     "USTECH100M": Market(0.1, 10, 0, ("USD",), 0),
     "US500": Market(0.01, 40, 0, ("USD",), 0),
+    "US30": Market(0.01, 150, 0, ("USD",), 0),
     "EURUSD": Market(0.00001, 6, 7, ("EUR", "USD"), -1),
     "GBPUSD": Market(0.00001, 8, 7, ("GBP", "USD"), -1),
     "USDJPY": Market(0.001, 7, None, ("USD", "JPY"), 1),
@@ -68,7 +69,7 @@ def clock_fix(symbol, day):
     if symbol == "USTECH100M":                 # stayed on GMT+3 all year
         return -HOUR
     us_summer = sunday_from(day.year, 3, 8) <= day < sunday_from(day.year, 11, 1)
-    return -HOUR if symbol == "US500" and us_summer else 0
+    return -HOUR if symbol in ("US500", "US30") and us_summer else 0
 
 
 # ---- rules. Written for buys; sells use the same code on mirrored prices ----
@@ -206,8 +207,8 @@ def symbol_group(symbol):
     return next(g for g, symbols in GROUPS.items() if symbol in symbols)
 
 
-def simulate(symbol):
-    """Every possible trade in one market. Reads nothing after the development period."""
+def load_bars(symbol):
+    """(bars, times on the forex server clock). Refuses data from the holdout."""
     import numpy as np
     kind = np.dtype([("t", "<i4"), ("s", "<i4"), ("o", "<f8"), ("h", "<f8"), ("l", "<f8"), ("c", "<f8")])
     a = np.memmap(BARS / f"{symbol}.bin", dtype=kind, mode="r")
@@ -218,6 +219,17 @@ def simulate(symbol):
         raise ValueError(f"{symbol}: bars out of order")
     if datetime.utcfromtimestamp(int(t[-1])).date() > P.DEV[1]:
         raise ValueError(f"{symbol}: the file reaches into the holdout")
+    return a, t
+
+
+def to_bars(a, t, i, j):
+    return [Bar(int(x), float(b["o"]), float(b["h"]), float(b["l"]), float(b["c"]), int(b["s"])) for x, b in zip(t[i:j], a[i:j])]
+
+
+def simulate(symbol):
+    """Every possible trade in one market."""
+    import numpy as np
+    a, t = load_bars(symbol)
     starts = np.flatnonzero(np.diff(t // HOUR, prepend=-1))
     highs, lows = np.maximum.reduceat(a["h"], starts), np.minimum.reduceat(a["l"], starts)
     hour_t = t[starts] // HOUR * HOUR
@@ -231,7 +243,7 @@ def simulate(symbol):
             i, j = np.searchsorted(t, [nine - HOUR, nine + 7 * HOUR + 600])
             if j > i and k > LOOKBACK:
                 hours = [Bar(int(hour_t[x]), 0.0, float(highs[x]), float(lows[x]), 0.0, 0) for x in range(k - LOOKBACK, k)]
-                minutes = [Bar(int(b["t"]), float(b["o"]), float(b["h"]), float(b["l"]), float(b["c"]), int(b["s"])) for b in a[i:j]]
+                minutes = to_bars(a, t, i, j)
                 out += [(nine, x) for x in day_trades(symbol, hours, minutes, nine, blocked)]
         day += timedelta(days=1)
     return out
