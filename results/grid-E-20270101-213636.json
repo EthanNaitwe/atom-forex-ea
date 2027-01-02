@@ -1,0 +1,87 @@
+{
+  "label": "grid-E-20270101-213636",
+  "strategy": "E",
+  "folds": [
+    {
+      "year": 2021,
+      "setting": {
+        "end_hour": 11.0,
+        "max_level": 0.5,
+        "min_reward": 3.0
+      },
+      "train_pf": 1.026174492561836,
+      "test_pf": 0.5465106846646789,
+      "trades": 66,
+      "total_pct": -13.9218762324176
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "end_hour": 10.0,
+        "max_level": 1.0,
+        "min_reward": 3.0
+      },
+      "train_pf": 0.8092735507116751,
+      "test_pf": 0.9526763604762287,
+      "trades": 72,
+      "total_pct": -1.471775040658541
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "end_hour": 12.0,
+        "max_level": 0.25,
+        "min_reward": 3.0
+      },
+      "train_pf": 0.928901442530927,
+      "test_pf": 0.7958680265306732,
+      "trades": 125,
+      "total_pct": -11.209238497227771
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 263,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.772,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 31.89,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 44.02,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -37.83,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -25.13,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "end_hour": 12.0,
+    "max_level": 0.25,
+    "min_reward": 3.0
+  }
+}

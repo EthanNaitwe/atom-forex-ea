@@ -11,7 +11,8 @@ TRAIN_YEARS = 3
 LAST_TEST_YEAR = 2023
 
 # D is slow, so it gets more years. Its extra history is older, never newer.
-DEV_START = {"D": date(2010, 1, 1)}
+# E starts when 1-minute index data does.
+DEV_START = {"D": date(2010, 1, 1), "E": date(2018, 1, 1)}
 # D: smaller trades so more trends fit inside the same total limits. News is off:
 # the calendar starts in 2015 and D enters overnight. The larger deposit keeps
 # lot rounding from hiding the result; the size an account needs is reported.
@@ -24,13 +25,17 @@ GRIDS = {
     "B": {"InpPullbackRsi": (30, 5, 45), "InpPullbackStopAtr": (1.0, 0.5, 2.0), "InpPullbackTargetR": (1.5, 0.5, 3.0)},
     "C": {"InpReversionMaxAdx": (15, 5, 30), "InpReversionStopAtr": (1.0, 0.5, 2.0), "InpReversionMaxBars": (12, 12, 36)},
     "D": {"InpDailyBars": (20, 20, 100), "InpDailyStopAtr": (2.0, 1.0, 5.0)},
+    # 9 AM CR model, simulated by cr_model.py: E on indices, F on forex and gold.
+    # Latest entry hour (New York), key level distance (x 8am range), least reward (x risk)
+    "E": {"end_hour": (10, 1, 12), "max_level": (0.25, 0.25, 1.0), "min_reward": (1, 1, 3)},
+    "F": {"end_hour": (10, 1, 12), "max_level": (0.25, 0.25, 1.0), "min_reward": (1, 1, 3)},
 }
 SWITCH = {"A": "InpUseBreakout", "B": "InpUsePullback", "C": "InpUseReversion", "D": "InpUseDaily"}
 
 # Costs added on top of the tester's own spread and swap
 COMMISSION_PER_LOT = 7.0     # round trip, less whatever the tester already charged
 SLIPPAGE_POINTS = 4.0        # round trip: 0.2 pips on entry and 0.2 on exit
-SLIPPAGE_BY_SYMBOL = {"XAUUSD": 20.0}     # gold is quoted in cents
+SLIPPAGE_BY_SYMBOL = {"XAUUSD": 20.0, "US500": 50.0, "USTECH100M": 10.0}
 STRESS = 1.5                 # spread and slippage multiplier in the stress test
 
 MIN_TRAIN_TRADES = 60        # a setting with fewer in 3 years cannot be chosen

@@ -34,6 +34,7 @@ python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/runner.cpp 
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/report.cpp -o report.exe
 python -m ziglang c++ -std=c++17 -Wno-keyword-macro tools/host_tests/assistant.cpp -o assistant.exe
 python tools/backtest/test_backtest.py
+python tools/backtest/test_cr_model.py
 ```
 
 The PC tests check logic against a fake account. They do not replace compiling in MetaEditor or testing on demo.
@@ -82,6 +83,10 @@ python tools/backtest/run_mt5.py assistant   # risk assistant, on real tester tr
 python tools/backtest/run_mt5.py smoke       # one short run
 python tools/backtest/run_mt5.py grid A      # then B and C
 python tools/backtest/analyse.py walkforward <label printed by the run>
+
+# 9 AM CR model: simulated on the PC (needs numpy), not part of the EA. It failed too
+python tools/backtest/run_mt5.py bars --market 0    # repeat for 1, 2, 3, 5 and 6
+python tools/backtest/cr_model.py E                 # indices; F is forex and gold
 ```
 
 `final` and `holdout` runs, and all options, are described at the top of `run_mt5.py`. Every run is logged in `results/runs.csv`. The holdout (2024-2026) can be opened once only, so do not use those years in the Strategy Tester by hand.

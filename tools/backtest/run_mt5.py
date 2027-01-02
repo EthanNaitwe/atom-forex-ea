@@ -4,6 +4,7 @@
     python tools/backtest/run_mt5.py unit             run the unit tests inside MT5
     python tools/backtest/run_mt5.py assistant        test the risk assistant on real MT5 trades
     python tools/backtest/run_mt5.py smoke            all strategies, 2022, real limits
+    python tools/backtest/run_mt5.py bars             export 1-minute prices for cr_model.py
     python tools/backtest/run_mt5.py grid A           every setting of A (or B, C, D)
     python tools/backtest/run_mt5.py final  --use A [--set Input=value ...]
     python tools/backtest/run_mt5.py holdout --use A [--set ...]     ONCE only
@@ -29,6 +30,8 @@ REPO = Path(__file__).resolve().parents[2]
 TERMINAL = Path(r"C:\Program Files\MetaTrader 5\terminal64.exe")
 RUNS = REPO / "results" / "runs.csv"
 NEWS = COMMON.parent / "ForexEA_news_history.csv"
+MARKETS = 7                  # in ExportBars.mq5
+EXPORT_FROM = {5: date(2018, 1, 1)}     # US500 has only daily bars before mid-2017, which stalls the tester
 
 
 def data_folder():
@@ -69,10 +72,10 @@ def set_file(label, use, overrides, sweep, point=None):
     return "\r\n".join(lines) + "\r\n"
 
 
-def tester_ini(set_name, period, optimise, model, deposit=10000, expert="ForexEA"):
+def tester_ini(set_name, period, optimise, model, deposit=10000, expert="ForexEA", chart="H1"):
     keys = {
         "Expert": "atom-forex-ea\\Experts\\" + expert, "ExpertParameters": set_name,
-        "Symbol": "EURUSD", "Period": "H1", "Model": model, "ExecutionMode": 0,
+        "Symbol": "EURUSD", "Period": chart, "Model": model, "ExecutionMode": 0,
         "Optimization": 1 if optimise else 0, "OptimizationCriterion": 6,
         "FromDate": period[0].strftime("%Y.%m.%d"), "ToDate": period[1].strftime("%Y.%m.%d"),
         "ForwardMode": 0, "Deposit": deposit, "Currency": "USD", "Leverage": "1:30",
@@ -136,11 +139,12 @@ def commit():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["news", "unit", "assistant", "smoke", "grid", "final", "holdout"])
+    ap.add_argument("kind", choices=["news", "unit", "assistant", "bars", "smoke", "grid", "final", "holdout"])
     ap.add_argument("strategy", nargs="?", choices=["A", "B", "C", "D"])
     ap.add_argument("--use", default="", help="strategies to switch on, e.g. A or AB")
     ap.add_argument("--set", action="append", default=[], metavar="Input=value")
     ap.add_argument("--ticks", action="store_true")
+    ap.add_argument("--market", type=int, choices=range(MARKETS), help="bars: only this one, numbered as in ExportBars.mq5")
     ap.add_argument("--one-by-one", action="store_true", help="grid without parallel tests; saves memory")
     ap.add_argument("--resume", metavar="LABEL", help="run only the settings missing from an earlier --one-by-one grid")
     ap.add_argument("--dry-run", action="store_true")
@@ -168,6 +172,24 @@ def main():
         start(ini, 1)
         agents = data.parents[1] / "Tester" / data.name
         show_logs(agents, began, ["ok: ", "FAILED: ", "AssistantTest: ", "critical", "OnInit returns"])
+        return
+
+    if a.kind == "bars":
+        # Stops before the holdout. A first run downloads up to 20 MB a year per market
+        first, last = (a.market, a.market) if a.market is not None else (0, MARKETS - 1)
+        settings = f"InpMarket={first}||{first}||1||{last}||{'Y' if last > first else 'N'}\r\n"
+        period = (EXPORT_FROM.get(a.market, P.DEV[0]), P.DEV[1])
+        ini = tester_ini("bars.set", period, last > first, 2, expert=r"Tests\ExportBars", chart="M1")
+        if a.dry_run:
+            print(ini + "\n" + settings)
+            return
+        profile = data / "MQL5/Profiles/Tester"
+        profile.mkdir(parents=True, exist_ok=True)
+        (profile / "bars.set").write_bytes(settings.encode("utf-16"))
+        start(ini, 1)
+        for f in sorted((COMMON.parent / "ForexEA_bars").glob("*.bin")):
+            if f.stat().st_mtime >= began:
+                print(f"{f.stem}: {f.stat().st_size // 40} bars")
         return
 
     if a.kind == "grid" and not a.strategy:
