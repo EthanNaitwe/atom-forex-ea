@@ -302,6 +302,61 @@ Data decision for E, made before its result: real 1-minute data for US500 on thi
 
 The model is not added to the EA. The holdout is still unopened.
 
+### Phase 3d: 4-hour CRT, "model one" (G and H)
+From a second video the user chose ([Easiest CRT Entry Model](https://www.youtube.com/watch?v=lusK1UdAVeI)). A new idea with its own rules, not a retuned 9 AM model. Drafted on 2027-01-02, before any result. Approved by the user the same day, then tested unchanged.
+
+Differences from phase 3c: a 4-hour range instead of 1-hour, 15-minute entries instead of 1-minute, no key level, gap or order block, and a first target at the middle of the range.
+
+| Step | Video | Rule to test (sells; buys are the mirror image) |
+|---|---|---|
+| Range | High and low of one 4-hour candle: 7am for currencies, 8am for Nasdaq and US30 | The 1:00-5:00 New York candle for currencies, 2:00-6:00 for indices (see below) |
+| Break | A 15-minute candle trades above the high. This is candle 1 | Same, during the next 4 hours |
+| Entry signal | The next candle trades above candle 1's high and closes back below it. If not, the count moves on; only candles 1 to 3 may be swept | Same. Candle 4 is the last that can trigger |
+| Entry | When that candle closes, never earlier | Open of the next 1-minute candle |
+| Stop | Above the signal candle's wick; if that is "too small", above a recent high | One point above the wick, but at least 0.1, 0.2 or 0.3 of the range from entry |
+| Targets | Half the range first, then the opposite side | Three versions: all at half; half at each; all at the opposite side |
+
+9 settings per group.
+
+**Time zone.** The video does not name one. The charts show the US stock open at 15:30, which is South African time in August. 7am there is then the 1:00 New York candle, which is also how charts divide the forex day. It is fixed in New York time so it stays the same candle all year.
+
+Our choices, because the video is silent:
+
+- One trade per market per day, the first valid signal. No trade if the middle of the range was already reached after the break.
+- Anything open at 16:00 New York is closed. When half is closed at the first target, the stop on the rest stays where it is.
+- US30 costs: spread never below 1.5 index points, slippage of 2.0 per round trip, no commission.
+- Risk, news filter, other costs, the 25% cost limit, the worst-case rule for one candle hitting both stop and target, and the pass marks are as in phase 3c.
+
+Groups:
+
+- G: Nasdaq and US30, which the video names. Needs US30 prices exported, and its clock checked as for the other indices.
+- H: EURUSD, GBPUSD and USDJPY. Prices are already exported.
+
+Extra check on the video's main claim, that these particular candles work better: run the same rules on the other 4-hour candles of the day. The named candle should clearly beat them. This is a check only. Another candle doing well is not a pass.
+
+These are the sixth and seventh chances to pass, so luck is a growing risk. A pass on the development data counts for nothing until the 2024-2026 holdout confirms it. If it fails, it is not retuned.
+
+- [x] Rules drafted
+- [x] User approved the rules (2027-01-02)
+- [x] Export US30 and check its clock (same clock changes as US500)
+- [x] Simulator and tests, including the video's EURUSD example pattern
+- [x] Walk-forward, and the other-candles check
+- Not done, because it failed: EA version, Strategy Tester run, holdout
+
+**Result (2027-01-02): neither group passed.** Walk-forward, after costs:
+
+| | G: Nasdaq, US30 | H: EURUSD, GBPUSD, USDJPY | Needed |
+|---|---|---|---|
+| Test years | 2021-2023 | 2018-2023 | |
+| Trades | 572 | 1,052 | 200 |
+| Profit factor | 0.77 | 0.84 | 1.2 |
+| Max drawdown | 43% | 60% | 7% |
+| Settings above 1.0, all years | 0 of 9 | 0 of 9 | |
+
+- With every cost removed, the average trade makes about zero: 0.00 times the risk for G and -0.03 for H.
+- The named candle is not special. Its median profit factor over all years was 0.80 for G, against 0.77 to 0.91 for the other four candles, and 0.77 for H, against 0.69 to 0.93 for the other five. The better ones are not followed up: picking them now would be choosing winners after the fact.
+- The holdout is still unopened.
+
 ### Risk assistant
 Built on 2026-12-31, after all four strategies failed. It reuses the risk and order code for trades the user decides on.
 

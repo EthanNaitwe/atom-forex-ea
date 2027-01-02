@@ -12,3 +12,5 @@ grid-D-20261230-100734,grid,D,2010-01-01,2023-12-31,1,,70e493a+changes,20,6.9
 final-A-20261231-125935,final,A,2015-01-01,2023-12-31,1,InpThrottleDdPct=49 InpHaltDdPct=50,70e493a+changes,1,1.7
 grid-F-20270101-151652,grid,F,2015-01-01,2023-12-31,1-minute simulation,,8efbb3b+changes,36,0.4
 grid-E-20270101-213636,grid,E,2018-01-01,2023-12-31,1-minute simulation,,8efbb3b+changes,36,0.2
+grid-H-20270102-140624,grid,H,2015-01-01,2023-12-31,1-minute simulation,,497209d+changes,9,3.1
+grid-G-20270102-140744,grid,G,2018-01-01,2023-12-31,1-minute simulation,,497209d+changes,9,0.8

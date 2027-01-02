@@ -1,0 +1,83 @@
+{
+  "label": "grid-G-20270102-140744",
+  "strategy": "G",
+  "folds": [
+    {
+      "year": 2021,
+      "setting": {
+        "min_stop": 0.1,
+        "exit": 1.0
+      },
+      "train_pf": 0.8160951660003906,
+      "test_pf": 0.740039571009437,
+      "trades": 160,
+      "total_pct": -16.285977440436287
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "min_stop": 0.1,
+        "exit": 1.0
+      },
+      "train_pf": 0.8837104019164124,
+      "test_pf": 0.6931278164368563,
+      "trades": 188,
+      "total_pct": -21.954434351344123
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "min_stop": 0.2,
+        "exit": 2.0
+      },
+      "train_pf": 0.8349517024726947,
+      "test_pf": 0.8548216269810357,
+      "trades": 224,
+      "total_pct": -11.458068384717027
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 572,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.767,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 43.41,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 58.16,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -70.08,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -38.24,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "min_stop": 0.3,
+    "exit": 3.0
+  }
+}

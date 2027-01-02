@@ -36,7 +36,7 @@ class Clock(unittest.TestCase):
 
     def test_index_clocks(self):
         fix = lambda s, *d: C.clock_fix(s, date(*d)) // 3600
-        self.assertEqual([fix("US500", 2020, 3, 16), fix("US500", 2020, 1, 15), fix("US500", 2020, 7, 1), fix("US500", 2023, 3, 16)], [-1, 0, 0, 0])
+        self.assertEqual([fix("US500", 2020, 3, 16), fix("US500", 2020, 1, 15), fix("US500", 2020, 7, 1), fix("US500", 2023, 3, 16), fix("US30", 2020, 3, 16)], [-1, 0, 0, 0, -1])
         self.assertEqual([fix("USTECH100M", 2021, 1, 15), fix("USTECH100M", 2021, 7, 1), fix("USTECH100M", 2023, 1, 16)], [-1, 0, 0])
         self.assertEqual(fix("EURUSD", 2020, 3, 16), 0)
 

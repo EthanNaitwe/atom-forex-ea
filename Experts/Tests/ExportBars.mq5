@@ -7,9 +7,9 @@
 
 #define BARS_PER_READ 2000            // read every 4 hours, which is at most 240
 
-input int InpMarket = 0;              // 0 to 6, in the order below
+input int InpMarket = 0;              // 0 to 7, in the order below
 
-string NAMES[7] = {"EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "USTEC", "US500", "USTECH100M"};
+string NAMES[8] = {"EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "USTEC", "US500", "USTECH100M", "US30"};
 
 struct SBar
   {
