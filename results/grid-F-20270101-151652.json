@@ -1,0 +1,123 @@
+{
+  "label": "grid-F-20270101-151652",
+  "strategy": "F",
+  "folds": [
+    {
+      "year": 2018,
+      "setting": {
+        "end_hour": 12.0,
+        "max_level": 0.25,
+        "min_reward": 1.0
+      },
+      "train_pf": 0.8227752774433754,
+      "test_pf": 0.47969966600857616,
+      "trades": 338,
+      "total_pct": -69.74866256258665
+    },
+    {
+      "year": 2019,
+      "setting": {
+        "end_hour": 12.0,
+        "max_level": 0.5,
+        "min_reward": 1.0
+      },
+      "train_pf": 0.7585734354523854,
+      "test_pf": 0.6974590561158303,
+      "trades": 342,
+      "total_pct": -36.83166601405144
+    },
+    {
+      "year": 2020,
+      "setting": {
+        "end_hour": 10.0,
+        "max_level": 0.75,
+        "min_reward": 3.0
+      },
+      "train_pf": 0.884783244601755,
+      "test_pf": 0.7257161045137785,
+      "trades": 108,
+      "total_pct": -13.281520157238127
+    },
+    {
+      "year": 2021,
+      "setting": {
+        "end_hour": 10.0,
+        "max_level": 0.75,
+        "min_reward": 3.0
+      },
+      "train_pf": 0.8028005591585093,
+      "test_pf": 0.808265783676226,
+      "trades": 106,
+      "total_pct": -8.825045026424828
+    },
+    {
+      "year": 2022,
+      "setting": {
+        "end_hour": 10.0,
+        "max_level": 0.75,
+        "min_reward": 1.0
+      },
+      "train_pf": 0.8578714974385505,
+      "test_pf": 0.8693321228347526,
+      "trades": 265,
+      "total_pct": -13.235599565157463
+    },
+    {
+      "year": 2023,
+      "setting": {
+        "end_hour": 10.0,
+        "max_level": 0.75,
+        "min_reward": 1.0
+      },
+      "train_pf": 0.8608349580863167,
+      "test_pf": 0.5887597597162532,
+      "trades": 269,
+      "total_pct": -47.303665890642904
+    }
+  ],
+  "tests": [
+    {
+      "name": "Trades",
+      "value": 1428,
+      "needs": "at least 200",
+      "pass": true
+    },
+    {
+      "name": "Profit factor",
+      "value": 0.666,
+      "needs": "at least 1.2",
+      "pass": false
+    },
+    {
+      "name": "Max drawdown %",
+      "value": 86.91,
+      "needs": "at most 7.0",
+      "pass": false
+    },
+    {
+      "name": "Monte Carlo 95% drawdown %",
+      "value": 91.74,
+      "needs": "at most 10.0",
+      "pass": false
+    },
+    {
+      "name": "Stressed costs, total %",
+      "value": -234.04,
+      "needs": "above 0",
+      "pass": false
+    },
+    {
+      "name": "Without best year, total %",
+      "value": -180.4,
+      "needs": "above 0",
+      "pass": false
+    }
+  ],
+  "passed": false,
+  "settings_halted_at_50pct": 0,
+  "next_setting": {
+    "end_hour": 10.0,
+    "max_level": 0.25,
+    "min_reward": 3.0
+  }
+}

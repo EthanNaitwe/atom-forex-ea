@@ -253,6 +253,55 @@ A new idea, not a retuned A, B or C. Design fixed on 2026-12-30, before any resu
 - AUDUSD and NZDUSD hardly traded in 2010-2012, because spreads were above the limit.
 - The holdout is still unopened.
 
+### Phase 3c: 9 AM CR model (E and F)
+From a TikTok video the user chose ([video](https://vm.tiktok.com/YSJmw28XsF)), which trades Nasdaq futures. Rules fixed on 2027-01-01, before any result. All times are New York time.
+
+| Step | Video | Rule tested (buys; sells are the mirror image) |
+|---|---|---|
+| Range | High and low of the 8am hourly candle | Same |
+| Key level | Hourly fair value gap or swing low beyond it | Nearest one at or below the 8am low, from the last 120 hourly candles. A swing has 2 higher lows each side and is unbroken; a gap is not fully filled |
+| Distance | Not stated | Level within 0.25, 0.5, 0.75 or 1.0 of the 8am range |
+| Sweep | Price hits the 8am low and the key level | From 9:00, price trades below the 8am low and reaches the level |
+| Inverted gap | Wait for one on the 1-minute chart | A 1-minute candle closes above a bearish gap formed in the last 30 minutes (from 8:30) |
+| Order block | Wait for one | That close, or a later one before a new low, is also above the open of the last down candle at the low |
+| Entry | Market | Open of the next 1-minute candle |
+| Stop | The last low | One point beyond the low since 9:00 |
+| Target | 8am high | Same |
+| Minimum reward | Not stated (6.5 in the example) | 1, 2 or 3 times the risk |
+| Window | Not stated | Entry by 10:00, 11:00 or 12:00 |
+
+Also fixed, because the video is silent:
+
+- No trade if the target was already hit since 9:00. One trade per market per day. Anything open at 16:00 is closed.
+- Skip a trade if its costs exceed 25% of the risk.
+- The bot's own risk rules, not the video's "full port": 0.5% per trade, 1.5% open, 1% net USD, and no entries within 30 minutes of high-impact news.
+- E is the Nasdaq 100 and S&P 500, as the model is meant to be used. F is the same rules on EURUSD, GBPUSD, USDJPY and gold. 36 settings each. That is two chances to pass, so a narrow pass by one deserves suspicion.
+- Costs: recorded spread, but never below 6, 8, 7 and 15 points for the F markets, 1.0 index point for Nasdaq and 0.4 for S&P (recorded forex spreads are mostly zero in 2021-2023). Forex and gold pay commission and slippage as before. Indices pay no commission, and slippage of 1.0 and 0.5 index points per round trip.
+- If one candle touches both stop and target, it counts as a loss.
+- Same walk-forward and pass marks as before. 2024-2026 stays locked and is not exported. If it fails, it is not retuned.
+
+MetaQuotes-Demo has both indices but does not allow trading them, so the Strategy Tester cannot run E. The rules are simulated on 1-minute prices exported from MT5 (`tools/backtest/cr_model.py`). They go into the EA only if they pass.
+
+- [x] Rules fixed
+- [x] Price export, simulator and tests
+- [x] Walk-forward, F
+- [x] Walk-forward, E
+
+Data decision for E, made before its result: real 1-minute data for US500 on this server starts in mid-2017 (earlier years hold only daily bars), so E uses 2018-2023 and its walk-forward tests only 2021-2023. Nasdaq uses USTECH100M (from June 2020), which goes back further than USTEC (July 2022). Until mid-2022 both indices ran on a different clock from the forex pairs, an hour out for part of each year; the simulator corrects this.
+
+**Result for F (2027-01-01): did not pass.** Walk-forward 2018-2023, after costs: 1,428 trades, profit factor 0.67 (needs 1.2), max drawdown 87% (limit 7%). None of the 36 settings made money over 2015-2023; the best had a profit factor of 0.76.
+
+- With every cost removed, the average trade makes about zero (between -0.03 and +0.07 times the risk, all within chance). The entry does not predict direction on these markets.
+- The stops are tight, typically 9 to 12 pips on the currency pairs, so spread, commission and slippage take 17-19% of the risk on each trade.
+
+**Result for E (2027-01-01): did not pass.** Walk-forward 2021-2023, after costs: 263 trades, profit factor 0.77 (needs 1.2), max drawdown 32% (limit 7%), Monte Carlo 95th percentile 44% (limit 10%). None of the 36 settings made money over 2018-2023; the best had a profit factor of 0.97.
+
+- With every cost removed, the average trade again makes about zero: +0.02 times the risk on Nasdaq and 0.00 on the S&P 500, both within chance.
+- Nasdaq has only 3.5 years of data here, so this is weaker evidence than F. It is not a close miss, though.
+- Limits of the test: prices are 1-minute candles, not ticks; lot rounding is ignored; and the video leaves the key level, window and order block to judgement, so these rules are one fair reading of it.
+
+The model is not added to the EA. The holdout is still unopened.
+
 ### Risk assistant
 Built on 2026-12-31, after all four strategies failed. It reuses the risk and order code for trades the user decides on.
 
